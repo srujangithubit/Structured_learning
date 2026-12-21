@@ -32,6 +32,8 @@ export default function Home() {
   const [tutorQuestion, setTutorQuestion] = useState("");
   const [tutorAnswer, setTutorAnswer] = useState<Record<string, string>>({});
   const [isTutorLoading, setIsTutorLoading] = useState(false);
+  const [isStudyGuideLoading, setIsStudyGuideLoading] = useState(false);
+  const [studyGuides, setStudyGuides] = useState<Record<string, { summary: string; concepts: { name: string; explanation: string }[]; takeaways: string[]; revisionNotes: string[] }>>({});
 
   const allLessons = modules.flatMap((module) => module.lessons);
   const completed = allLessons.filter((lesson) => lesson.done).length;
@@ -135,6 +137,30 @@ export default function Home() {
       setTutorAnswer((current) => ({ ...current, [selectedEntry.lesson.id]: error instanceof Error ? error.message : "Tutor request failed." }));
     } finally {
       setIsTutorLoading(false);
+    }
+  };
+
+  const generateStudyGuide = async () => {
+    if (!selectedEntry) return;
+    const transcript = transcripts[selectedEntry.lesson.id]?.trim() ?? "";
+    if (!transcript) {
+      setTutorAnswer((current) => ({ ...current, [selectedEntry.lesson.id]: "Add an authorized transcript above before generating a study guide." }));
+      return;
+    }
+    setIsStudyGuideLoading(true);
+    try {
+      const response = await fetch("/api/ai/study-guide", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript, lessonTitle: selectedEntry.lesson.title }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Study guide generation failed.");
+      setStudyGuides((current) => ({ ...current, [selectedEntry.lesson.id]: data.studyGuide }));
+    } catch (error) {
+      setTutorAnswer((current) => ({ ...current, [selectedEntry.lesson.id]: error instanceof Error ? error.message : "Study guide generation failed." }));
+    } finally {
+      setIsStudyGuideLoading(false);
     }
   };
 
@@ -305,6 +331,14 @@ export default function Home() {
                     <span className="section-kicker">LOCAL AI TUTOR</span><h3>Ask about this lesson</h3>
                     <p>Paste an authorized transcript (SRT, VTT or plain text) to ground answers in the lesson.</p>
                     <textarea aria-label="Lesson transcript" value={transcripts[selectedEntry.lesson.id] ?? ""} onChange={(event) => setTranscripts((current) => ({ ...current, [selectedEntry.lesson.id]: event.target.value }))} placeholder="Paste lesson transcript here…" />
+                    <button className="lesson-complete study-guide-button" onClick={generateStudyGuide} disabled={isStudyGuideLoading}>{isStudyGuideLoading ? "Building study guide…" : "Generate study guide"} <Sparkles size={14} /></button>
+                    {studyGuides[selectedEntry.lesson.id] && <div className="study-guide" aria-live="polite">
+                      <div className="study-guide-heading"><span className="section-kicker">YOUR AI STUDY GUIDE</span><button onClick={() => setStudyGuides((current) => { const next = { ...current }; delete next[selectedEntry.lesson.id]; return next; })}>Clear</button></div>
+                      <h4>Lesson summary</h4><p>{studyGuides[selectedEntry.lesson.id].summary}</p>
+                      <h4>Key concepts</h4><ul>{studyGuides[selectedEntry.lesson.id].concepts.map((concept, index) => <li key={concept.name + index}><strong>{concept.name}</strong><span>{concept.explanation}</span></li>)}</ul>
+                      <h4>Important takeaways</h4><ul>{studyGuides[selectedEntry.lesson.id].takeaways.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                      <h4>Revision notes</h4><ul>{studyGuides[selectedEntry.lesson.id].revisionNotes.map((item, index) => <li key={index}>{item}</li>)}</ul>
+                    </div>}
                     <input aria-label="Question for tutor" value={tutorQuestion} onChange={(event) => setTutorQuestion(event.target.value)} placeholder="What would you like to understand?" />
                     <button className="lesson-complete" onClick={askTutor} disabled={isTutorLoading}>{isTutorLoading ? "Thinking…" : "Ask local tutor"} <Sparkles size={14} /></button>
                     {tutorAnswer[selectedEntry.lesson.id] && <div className="tutor-answer" role="status">{tutorAnswer[selectedEntry.lesson.id]}</div>}
