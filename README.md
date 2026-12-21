@@ -2,39 +2,50 @@
 
 Turn a YouTube playlist into a structured, personalized learning journey.
 
+## Non-negotiable budget constraint
+
+**The project must be buildable and runnable on free tiers only. No paid API, subscription, hosted database, AI inference, or deployment dependency is required by the MVP.** Free-tier quotas and terms can change; the application must degrade gracefully and never silently switch to a paid service.
+
+The default development path is local-first:
+- Run the Next.js application locally.
+- Use PostgreSQL locally (or Supabase Free for a hosted prototype).
+- Use local Ollama for AI inference when available; provide deterministic demo mode so the product remains usable without an AI provider.
+- Use YouTube Data API's standard quota for playlist metadata.
+- Do not require Redis or a hosted queue for the MVP; use a PostgreSQL-backed job table and a local worker.
+- Do not require a paid transcript API. Accept creator-authorized/user-provided transcript files and clearly label videos without transcript content.
+
 ## Product direction
 
-LearnOS analyzes a playlist's metadata and available, authorized transcripts to create:
+LearnOS analyzes playlist metadata and available, authorized transcripts to create:
 - A concept-oriented curriculum and prerequisite graph
 - A personalized roadmap based on goals, experience, and available study time
 - Daily checkpoints with video, practice, revision, and assessment activities
 - An adaptive timeline recalculated from real completion and assessment signals
 
-## MVP scope
+## Free-only MVP architecture
 
-1. Validate and import public YouTube playlist metadata through the official YouTube Data API.
-2. Track transcript availability; accept creator-authorized or user-provided transcript content.
-3. Analyze content into validated, source-linked concepts and learning objectives.
-4. Generate a prerequisite-aware roadmap and daily schedule.
-5. Track progress and adjust future estimates using transparent, explainable heuristics.
+- `apps/web`: Next.js App Router (frontend and lightweight server routes)
+- PostgreSQL: local Docker database by default; Supabase Free is an optional hosted alternative
+- Prisma: database access and migrations
+- AI: Ollama local inference; deterministic template-based fallback
+- Background work: PostgreSQL job table + local worker; no Redis dependency initially
+- UI: Tailwind CSS, shadcn/ui, React Flow, Recharts, and Framer Motion
+- YouTube: official YouTube Data API, with server-side key handling
 
-The app embeds YouTube videos. It does not download or redistribute video/audio. Transcript acquisition and storage must respect creator permissions and YouTube policies.
+See [docs/FREE_TIER_DEPLOYMENT.md](docs/FREE_TIER_DEPLOYMENT.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
 
-## Architecture
+## Cost and provider rules
 
-The initial implementation is a modular monolith:
-- `apps/web`: Next.js App Router frontend
-- `apps/api`: NestJS API (introduced when backend complexity warrants it)
-- `apps/worker`: asynchronous playlist and AI processing
-- `packages/shared`: shared domain contracts and validation
-- PostgreSQL for durable relational data; pgvector for semantic retrieval
-- Redis/BullMQ for retryable background jobs
-
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/IMPLEMENTATION_PLAN.md](docs/IMPLEMENTATION_PLAN.md).
+1. Never add a paid-only dependency to the default path.
+2. Do not call a paid AI endpoint as an automatic fallback.
+3. Add configurable usage limits and clear quota/error messages.
+4. Keep provider adapters replaceable, but only enable a provider when its free tier is verified and the user explicitly configures it.
+5. Treat free-tier limits as variable, not a permanent guarantee.
+6. Embed YouTube videos; do not download or redistribute video/audio.
 
 ## Getting started
 
-The repository is being initialized. The first implementation slice establishes the product specification and frontend foundation. See the setup instructions added with the application scaffold.
+The repository foundation is being established. Local setup instructions will be added with the application scaffold. Copy `.env.example` to a local environment file and never commit secrets.
 
 ## License
 
