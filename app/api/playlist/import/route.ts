@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
       const detailsResponse = await fetch(detailsUrl, { next: { revalidate: 3600 } });
       if (!detailsResponse.ok) continue;
       const details = await detailsResponse.json();
-      const durations = new Map<string, number>((details.items ?? []).map((item: { id: string; contentDetails?: { duration?: string } }) => [item.id, parseDuration(item.contentDetails?.duration)]));
+      const durations = new Map<string, number>((details.items ?? []).map((item: { id: string; contentDetails?: { duration?: string } }) => [item.id, parseDuration(item.contentDetails?.duration)] as [string, number]));
       for (const video of videos) video.durationSeconds = durations.get(video.id) ?? video.durationSeconds;
     }
 
