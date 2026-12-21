@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen, BrainCircuit,
   CalendarDays, Check, CheckCircle2, ChevronDown, CircleHelp, Clock3,
@@ -24,6 +24,8 @@ export default function Home() {
   const [playlistUrl, setPlaylistUrl] = useState("");
   const [notice, setNotice] = useState("");
   const [expanded, setExpanded] = useState("02");
+  const [isImporting, setIsImporting] = useState(false);
+  const [importedPlaylist, setImportedPlaylist] = useState<{ title: string; channelTitle: string; videos: number; duration: number } | null>(null);
 
   const allLessons = modules.flatMap((module) => module.lessons);
   const completed = allLessons.filter((lesson) => lesson.done).length;
@@ -31,7 +33,7 @@ export default function Home() {
   const currentModule = modules.find((module) => module.status === "current") ?? modules[0];
   const todayTasks = currentModule.lessons.filter((lesson) => !lesson.done).slice(0, 2);
 
-  const toggleLesson = (moduleId: string, lessonId: string) => {
+  useEffect(() => {\n    const saved = window.localStorage.getItem("learnos-progress-v1");\n    if (saved) {\n      try { setModules(JSON.parse(saved) as LearningModule[]); } catch { window.localStorage.removeItem("learnos-progress-v1"); }\n    }\n  }, []);\n\n  useEffect(() => {\n    window.localStorage.setItem("learnos-progress-v1", JSON.stringify(modules));\n  }, [modules]);\n\n  const toggleLesson = (moduleId: string, lessonId: string) => {
     setModules((current) => current.map((module) => ({
       ...module,
       lessons: module.lessons.map((lesson) => lesson.id === lessonId ? { ...lesson, done: !lesson.done } : lesson),
@@ -120,7 +122,7 @@ export default function Home() {
 
           {notice && <div className="notice"><Sparkles size={16} />{notice}<button onClick={() => setNotice("")}>Dismiss</button></div>}
 
-          <section className="hero-grid">
+          {importedPlaylist && <section className="imported-banner"><div className="imported-icon"><Youtube size={18} /></div><div><span className="section-kicker">LATEST PLAYLIST IMPORT</span><strong>{importedPlaylist.title}</strong><small>{importedPlaylist.channelTitle} · {importedPlaylist.videos} videos · {Math.round(importedPlaylist.duration / 60)} min of indexed video metadata</small></div><span className="imported-ready"><CheckCircle2 size={14} /> Imported</span></section>}\n\n          <section className="hero-grid">
             <div className="focus-card">
               <div className="focus-topline"><span className="focus-tag"><span /> CURRENT FOCUS</span><button aria-label="More focus options"><MoreHorizontal size={19} /></button></div>
               <div className="focus-body">
@@ -198,7 +200,7 @@ export default function Home() {
         </div>
       </section>
 
-      {showImport && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setShowImport(false)}><div className="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title"><button className="modal-close" onClick={() => setShowImport(false)}>×</button><div className="modal-icon"><Youtube size={22} /></div><span className="section-kicker">START SOMETHING NEW</span><h2 id="import-title">Turn a playlist into<br />your next big skill.</h2><p>Paste a YouTube playlist link. We&apos;ll organize the videos into a learning path you can actually follow.</p><label htmlFor="playlist-url">YOUTUBE PLAYLIST URL</label><div className="url-input"><Youtube size={17} /><input id="playlist-url" value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} placeholder="https://youtube.com/playlist?list=..." /></div><div className="modal-hint"><Sparkles size={14} /> Free to get started. No AI credits required for the demo.</div><button className="primary-button modal-submit" onClick={handleImport}>Build my learning path <ArrowRight size={16} /></button></div></div>}
+      {showImport && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setShowImport(false)}><div className="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title"><button className="modal-close" onClick={() => setShowImport(false)}>×</button><div className="modal-icon"><Youtube size={22} /></div><span className="section-kicker">START SOMETHING NEW</span><h2 id="import-title">Turn a playlist into<br />your next big skill.</h2><p>Paste a YouTube playlist link. We&apos;ll organize the videos into a learning path you can actually follow.</p><label htmlFor="playlist-url">YOUTUBE PLAYLIST URL</label><div className="url-input"><Youtube size={17} /><input id="playlist-url" value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} placeholder="https://youtube.com/playlist?list=..." /></div><div className="modal-hint"><Sparkles size={14} /> Free to get started. No AI credits required for the demo.</div><button className="primary-button modal-submit" onClick={handleImport} disabled={isImporting}>{isImporting ? "Importing playlist…" : "Import playlist"} {!isImporting && <ArrowRight size={16} />}</button></div></div>}
     </main>
   );
 }
