@@ -143,6 +143,7 @@ export default function Home() {
         </header>
 
         <div className="content-wrap">
+          {activeNav === "Overview" ? <>
           <div className="welcome-row">
             <div>
               <div className="eyebrow"><span className="live-dot" /> YOUR PERSONAL LEARNING SPACE</div>
@@ -231,6 +232,18 @@ export default function Home() {
           </section>
 
           <footer className="footer-note"><span>Made for curious minds.</span><span><span className="footer-spark">✳</span> Keep showing up. It adds up.</span></footer>
+          </> : <section className="roadmap-card" style={{ marginTop: 28, padding: 28 }}>
+            <div className="section-heading"><div><span className="section-kicker">LEARNOS WORKSPACE</span><h3>{activeNav}</h3><p>{activeNav === "My roadmap" ? "Your modules, milestones and lesson progress in one place." : activeNav === "Learning space" ? "Pick up where you left off and work through your lessons." : "Review your learning progress and check your understanding."}</p></div></div>
+            {activeNav === "Assessments" ? <div className="module-lessons"><div className="lesson-row"><span className="lesson-status">1</span><span><strong>Knowledge check</strong><small>Coming soon · Based on completed lessons</small></span><span className="lesson-type">QUIZ</span></div><p style={{ padding: 16, color: "var(--muted, #999)" }}>Assessments will become available as you complete more lessons.</p></div> : modules.map((module) => <div className="roadmap-module" key={module.id}>
+              <button className="module-main" onClick={() => setExpanded(expanded === module.id ? "" : module.id)}>
+                <span className="module-marker">{module.status === "completed" ? <Check size={15} /> : module.status === "current" ? <span className="marker-current" /> : <LockKeyhole size={13} />}</span>
+                <span className="module-copy"><strong>{module.title}</strong><small>{module.subtitle}</small></span>
+                <span className="module-meta">{module.lessons.filter((lesson) => lesson.done).length}/{module.lessons.length} lessons · {module.duration}</span>
+                <ChevronDown size={16} className={expanded === module.id ? "chevron rotated" : "chevron"} />
+              </button>
+              {expanded === module.id && <div className="module-lessons">{module.lessons.map((lesson) => <button key={lesson.id} className="lesson-row" onClick={() => toggleLesson(module.id, lesson.id)}><span className={lesson.done ? "lesson-status checked" : "lesson-status"}>{lesson.done && <Check size={11} />}</span><span>{lesson.title}</span><small>{lesson.duration}</small><span className={"lesson-type " + lesson.kind}>{lesson.kind}</span></button>)}</div>}
+            </div>)}
+          </section>}
         </div>
       </section>
 
