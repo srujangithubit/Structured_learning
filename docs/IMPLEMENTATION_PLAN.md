@@ -24,7 +24,7 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [x] Playlist ID parsing and pagination (capped at 500 videos per import)
 - [ ] Metadata caching within applicable policy requirements
 - [ ] Quota/error states and per-user limits
-- [x] Transcript paste input for creator-authorized/user-provided text (SRT/VTT/plain text; file upload remains pending)
+- [x] Transcript paste and local TXT/SRT/VTT file import for creator-authorized/user-provided text
 - [ ] Explicit unavailable-transcript state; no scraping dependency
 
 ## Milestone 3 — local AI curriculum
@@ -85,4 +85,4 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [x] Add transcript and question inputs to the Learning Space; transcript text is held in browser memory and is not persisted.
 - [x] Enforce transcript and question size limits and provide explicit Ollama connection errors.
 - [x] Do not use a cloud AI fallback; configure OLLAMA_BASE_URL and OLLAMA_MODEL locally.
-- [ ] Add transcript file upload and optional transcript persistence in a later pass.
+- [x] Add transcript file upload and browser-local persistence for transcripts, notes, and generated study guides.
