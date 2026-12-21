@@ -13,11 +13,11 @@ Every milestone must remain usable without a paid plan. Default to local develop
 ## Milestone 1 — frontend prototype
 - [x] Next.js App Router + TypeScript
 - [ ] Premium responsive landing page (dashboard shell is implemented; dedicated marketing page remains)
-- [ ] Playlist import and preference onboarding
+- [x] Playlist import and preference onboarding (basic URL import; preference onboarding pending)
 - [x] Dashboard and current checkpoint (interactive demo data)
 - [ ] Interactive roadmap graph (current roadmap is an expandable module list; graph is pending)
 - [ ] Learning workspace with YouTube embed, notes, and tutor panel
-- [ ] Demo data mode so UI works without API keys
+- [x] Demo data mode so UI works without API keys
 
 ## Milestone 2 — free playlist ingestion
 - [x] YouTube Data API metadata adapter
@@ -32,9 +32,9 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [ ] Ollama adapter for local inference
 - [ ] Deterministic demo provider (no API key)
 - [ ] Structured output schemas and validation
-- [ ] Concept extraction, deduplication, evidence links
+- [ ] Concept extraction, deduplication, evidence links (requires authorized transcript input; pending)
 - [ ] Prerequisite graph cycle detection
-- [ ] Human-editable curriculum
+- [ ] Human-editable curriculum (roadmap generation is implemented; editing controls pending)
 - [ ] Local embedding/retrieval as an optional enhancement
 
 ## Milestone 4 — planning and progress
@@ -63,3 +63,10 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - Missing transcript content is visible and does not block metadata-only roadmap generation.
 - No feature silently sends data to a paid provider.
 - No required dependency has a paid-only service requirement.
+
+
+## Latest implementation update
+- [x] Playlist import now calls a roadmap-generation endpoint after retrieving public playlist metadata.
+- [x] A deterministic metadata-based roadmap groups videos into chapters of up to five lessons and preserves playlist order.
+- [x] Import completion opens the My Roadmap view and replaces the demo curriculum with the imported playlist outline.
+- [ ] Local Ollama-powered concept extraction and prerequisite-aware sequencing remain the next AI milestone. The current generated outline does not claim to understand video content because transcript ingestion is not implemented.
