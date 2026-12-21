@@ -1,89 +1,112 @@
-# LearnOS Architecture
+# LearnOS Architecture (Free-Tier-Only)
 
-## System overview
+## Budget requirement
+
+The default product path must work without paid services. Prefer local execution and free-tier hosted options. Free plans have changing quotas, sleep limits, and acceptable-use restrictions; check current provider terms before deployment. Never silently incur charges or fall back to a paid API.
+
+## MVP system overview
 
 ```text
-Browser (Next.js)
-  | HTTPS / authenticated requests
-  v
-Application API
-  |-- playlist catalog adapter --> YouTube Data API v3
-  |-- curriculum domain service
-  |-- schedule and progress domain services
-  |-- AI provider adapter
-  |-- persistence (PostgreSQL + pgvector)
+Browser
   |
-  +--> Redis/BullMQ workers
-          |-- playlist pagination
-          |-- transcript availability / authorized transcript ingestion
-          |-- transcript normalization and chunking
-          |-- concept extraction and deduplication
-          |-- prerequisite graph validation
-          |-- roadmap and checkpoint generation
-          +-- completion event -> UI progress updates
+  v
+Next.js app (UI + server routes)
+  |-- YouTube Data API adapter (metadata only)
+  |-- Curriculum / planner / progress domain modules
+  |-- AI adapter --> local Ollama OR deterministic demo provider
+  |
+  +--> PostgreSQL
+          |-- users, playlists, videos, courses
+          |-- concepts, dependencies, checkpoints
+          |-- progress, assessments
+          +-- jobs (durable job table)
+
+Local worker process
+  |-- claims pending PostgreSQL jobs
+  |-- imports playlist pages
+  |-- processes authorized/user-provided transcript files
+  |-- runs content analysis and roadmap generation
+  +-- persists status and results
 ```
 
-Begin as a modular monolith. Split workers from the web/API process for long-running work; do not introduce microservices until deployment or team boundaries justify them.
+Do not introduce Redis, BullMQ, Kubernetes, a separate NestJS service, or paid managed infrastructure in the first MVP. Add a queue broker only if measured load justifies it and a free deployment option can support it.
 
-## Trust boundaries and policy
+## Free-only stack
 
-- YouTube metadata is retrieved through the official YouTube Data API. Handle pagination and quota errors.
-- Embed videos using YouTube's supported player. Do not download or redistribute audiovisual content.
-- YouTube Data API does not provide unrestricted transcript access for arbitrary public videos. Support creator-authorized transcript ingestion and user-provided transcript files; clearly mark unavailable transcript coverage.
-- Keep API keys server-side. Use least-privilege secrets and rate limits.
-- Store source references (video ID, title, URL, transcript provenance, timestamp ranges) with generated concepts so AI output can be audited.
-- Treat generated curricula as suggestions. Let learners inspect and edit prerequisites and schedules.
+| Concern | Default | Free alternative / notes |
+|---|---|---|
+| Frontend + server routes | Next.js locally | Vercel Hobby for eligible personal/non-commercial use, subject to its current terms and limits |
+| Database | PostgreSQL in Docker | Supabase Free; observe project pausing, storage, and compute limits |
+| ORM | Prisma | Open-source |
+| AI inference | Ollama locally | Deterministic demo mode; no paid fallback |
+| Embeddings | Local embedding model via Ollama | Optional for MVP; keyword/TF-IDF retrieval can work initially |
+| Queue | PostgreSQL jobs table + local worker | Avoid a hosted Redis dependency |
+| UI | Tailwind, shadcn/ui, React Flow, Recharts, Framer Motion | Open-source packages |
+| Source metadata | YouTube Data API | Standard quota; handle quota exhaustion |
+| Authentication | Supabase Auth Free or local demo auth | Do not build production auth around insecure demo mode |
+| Monitoring | Structured logs + basic free allowance | Avoid paid observability as a requirement |
+
+## AI provider contract
+
+Define an internal interface such as:
+- `analyzePlaylist(input)`
+- `extractConcepts(chunks)`
+- `buildCurriculum(concepts, preferences)`
+- `generateCheckpoint(concepts, availableMinutes)`
+- `answerTutorQuestion(question, retrievedContext)`
+
+Implement:
+1. **OllamaProvider**: local HTTP inference; user installs/runs Ollama and downloads a compatible model.
+2. **DemoProvider**: deterministic, clearly labeled sample output for development and demos.
+3. Optional remote providers only behind explicit configuration, with a hard disabled-by-default flag and documented free quota. No automatic paid fallback.
+
+For local development, Ollama can run on the developer machine. A publicly hosted web app cannot directly access a visitor's localhost Ollama instance. Remote AI on a free-hosted deployment therefore requires an explicitly configured free provider with available quota, or the app should show demo/AI-unavailable mode. Never expose a local Ollama port publicly without strong authentication and network controls.
+
+## YouTube and transcript boundaries
+
+- Use the official YouTube Data API for playlist/video metadata, with pagination and quota handling.
+- Embed videos using the supported YouTube player.
+- The Data API does not provide unrestricted transcript access for arbitrary public videos.
+- Support creator-authorized transcript uploads and user-provided transcript files. Do not depend on unofficial scraping or paid transcript services.
+- Persist provenance/permission status and allow removal. Clearly show transcript coverage in playlist analysis.
+
+## Background jobs without paid infrastructure
+
+Use a PostgreSQL `jobs` table:
+- id, type, payload, status, attempts, available_at, locked_at, last_error, created_at, updated_at
+- Worker claims jobs transactionally (e.g. `FOR UPDATE SKIP LOCKED` where supported).
+- Jobs are idempotent and retry transient errors with capped exponential backoff.
+- Store progress so a browser refresh does not lose processing status.
+- In local development, run worker as a second process. If deploying to a serverless free tier, use bounded requests or supported scheduled invocations; do not assume a long-running worker can stay alive.
 
 ## Core domain flow
 
-1. PlaylistImport: validate playlist URL/ID and fetch playlist items in pages.
-2. VideoCatalog: hydrate metadata in batches; persist order and duration.
-3. ContentIngestion: attach only authorized/user-supplied transcript material; preserve provenance.
-4. ContentAnalysis: normalize, chunk, extract candidate concepts/outcomes, and link evidence.
-5. CurriculumBuilder: merge duplicates and build a directed prerequisite graph. Reject cycles; flag low-confidence edges for review.
-6. Planner: distribute activities into study days under availability constraints.
-7. ProgressTracker: record sessions, activity completion, quiz attempts, and self-assessed confidence.
-8. Adaptation: estimate remaining work and reschedule incomplete activities without rewriting completed history.
+1. Validate playlist URL/ID.
+2. Fetch playlist items in pages and hydrate video metadata.
+3. Ingest only authorized/user-provided transcript material.
+4. Normalize/chunk content and preserve source/timestamp evidence.
+5. Extract candidate concepts and learning outcomes.
+6. Deduplicate concepts and validate prerequisite graph (including cycle detection).
+7. Generate an editable roadmap and daily schedule.
+8. Record activity completion, sessions, assessment results, and confidence.
+9. Re-estimate remaining work and reschedule incomplete activities without rewriting completed history.
 
-## Adaptation model (initial heuristic)
+## Adaptation model
 
-For a task, estimate effort as video minutes + note/practice/revision estimates. Calibrate estimates from the learner's actual session duration. Use several signals rather than treating video playback as mastery:
-- completion evidence
-- assessment accuracy
-- retention/review results
-- learner confidence
-- available study minutes
+Estimate effort from video duration plus notes, practice, assessment, and revision. Calibrate estimates using observed sessions. Use completion, quiz performance, retention checks, confidence, and available minutes. Explain every timeline adjustment. A quiz score is not definitive proof of mastery.
 
-Expose why the timeline changed. Avoid claims that a quiz score is a definitive measure of mastery.
+## Reliability and cost controls
 
-## Data model (logical)
+- Per-user import and AI request limits.
+- Cache playlist metadata within applicable YouTube policy requirements.
+- Batch model calls and cap transcript/chunk sizes.
+- Display estimated processing progress and quota exhaustion.
+- Validate all AI output against schemas before saving.
+- Record model/provider and prompt versions.
+- No hidden paid fallbacks; no billing credentials required by default.
 
-- User, UserPreference
-- Playlist, PlaylistVideo, TranscriptAsset (with provenance and permission state)
-- Course, LearningPhase, LearningModule
-- Concept, ConceptEvidence, ConceptDependency
-- Checkpoint, CheckpointActivity
-- LearningSession, ActivityCompletion, Assessment, AssessmentAttempt
-- RoadmapRevision, ScheduleSnapshot, AIConversation
+## Logical data model
 
-Use relational constraints for ownership and relationships. JSONB is appropriate for provider-specific metadata and versioned model outputs, not as a replacement for core relational entities.
+User, UserPreference, Playlist, PlaylistVideo, TranscriptAsset, TranscriptChunk, Course, LearningPhase, LearningModule, Concept, ConceptEvidence, ConceptDependency, Checkpoint, CheckpointActivity, LearningSession, ActivityCompletion, Assessment, AssessmentAttempt, RoadmapRevision, ScheduleSnapshot, Job, AIConversation.
 
-## Reliability
-
-- Jobs are idempotent and keyed by playlist/import + processing stage.
-- Persist job state and progress; retry transient rate limits with exponential backoff and jitter.
-- Dead-letter repeated failures; allow users to resume.
-- Validate all LLM output against schemas before persisting.
-- Store prompt/model/version metadata for reproducibility.
-- Apply per-user quotas and abuse protection to expensive AI endpoints.
-
-## API boundaries
-
-Initial resource groups:
-- `POST /playlists/import`, `GET /playlists/:id`, `GET /playlists/:id/videos`
-- `POST /courses/generate`, `GET /courses/:id/roadmap`
-- `GET /checkpoints/today`, `POST /activities/:id/completions`
-- `GET /analytics/overview`, `GET /analytics/timeline`
-- `POST /tutor/conversations/:id/messages`
-
-Use typed request/response schemas, ownership checks, pagination, and consistent error envelopes.
+Use relational constraints for core entities and JSONB only for flexible/versioned metadata.
