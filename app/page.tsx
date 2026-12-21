@@ -10,6 +10,21 @@ import {
 } from "lucide-react";
 import { initialModules, weeklyActivity, type LearningModule } from "@/lib/course-data";
 
+const MAX_TRANSCRIPT_CHARS = 60_000;
+
+function normalizeTranscript(raw: string, extension: string): string {
+  let text = raw.replace(/^\\uFEFF/, "").replace(/\\r\\n?/g, "\\n");
+  if (extension === "srt" || extension === "vtt") {
+    text = text
+      .replace(/^WEBVTT[^\\n]*\\n?/i, "")
+      .replace(/^NOTE(?:[ \\t].*)?$/gim, "")
+      .replace(/^\\s*\\d+\\s*$/gm, "")
+      .replace(/^\\s*(?:\\d{1,2}:)?\\d{2}:\\d{2}[.,]\\d{3}\\s+-->\\s+(?:\\d{1,2}:)?\\d{2}:\\d{2}[.,]\\d{3}.*$/gm, "")
+      .replace(/<[^>]+>/g, "");
+  }
+  return text.replace(/\\n{3,}/g, "\\n\\n").trim();
+}
+
 const navItems = [
   { label: "Overview", icon: LayoutDashboard },
   { label: "My roadmap", icon: Compass },
@@ -34,6 +49,8 @@ export default function Home() {
   const [isTutorLoading, setIsTutorLoading] = useState(false);
   const [isStudyGuideLoading, setIsStudyGuideLoading] = useState(false);
   const [studyGuides, setStudyGuides] = useState<Record<string, { summary: string; concepts: { name: string; explanation: string }[]; takeaways: string[]; revisionNotes: string[] }>>({});
+  const [workspaceDataLoaded, setWorkspaceDataLoaded] = useState(false);
+  const [transcriptNotice, setTranscriptNotice] = useState("");
 
   const allLessons = modules.flatMap((module) => module.lessons);
   const completed = allLessons.filter((lesson) => lesson.done).length;
@@ -51,6 +68,55 @@ export default function Home() {
   useEffect(() => {
     window.localStorage.setItem("learnos-progress-v1", JSON.stringify(modules));
   }, [modules]);
+
+  useEffect(() => {
+    try {
+      const savedTranscripts = window.localStorage.getItem("learnos-transcripts-v1");
+      const savedGuides = window.localStorage.getItem("learnos-study-guides-v1");
+      const savedNotes = window.localStorage.getItem("learnos-notes-v1");
+      if (savedTranscripts) setTranscripts(JSON.parse(savedTranscripts));
+      if (savedGuides) setStudyGuides(JSON.parse(savedGuides));
+      if (savedNotes) setLessonNotes(JSON.parse(savedNotes));
+    } catch {
+      setTranscriptNotice("Some saved lesson data could not be read. You can re-import your transcript.");
+    } finally {
+      setWorkspaceDataLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!workspaceDataLoaded) return;
+    try {
+      window.localStorage.setItem("learnos-transcripts-v1", JSON.stringify(transcripts));
+      window.localStorage.setItem("learnos-study-guides-v1", JSON.stringify(studyGuides));
+      window.localStorage.setItem("learnos-notes-v1", JSON.stringify(lessonNotes));
+    } catch {
+      setTranscriptNotice("Browser storage is full. Remove a large transcript or clear old study guides.");
+    }
+  }, [workspaceDataLoaded, transcripts, studyGuides, lessonNotes]);
+
+  const handleTranscriptFile = async (file?: File) => {
+    if (!file || !selectedEntry) return;
+    const extension = file.name.split(".").pop()?.toLowerCase() ?? "";
+    if (!["txt", "srt", "vtt"].includes(extension)) {
+      setTranscriptNotice("Please choose a .txt, .srt, or .vtt transcript file.");
+      return;
+    }
+    if (file.size > 500_000) {
+      setTranscriptNotice("Transcript file is too large. Keep it under 500 KB.");
+      return;
+    }
+    try {
+      const raw = await file.text();
+      const normalized = normalizeTranscript(raw, extension);
+      if (!normalized) throw new Error("No readable transcript text was found in that file.");
+      if (normalized.length > MAX_TRANSCRIPT_CHARS) throw new Error("Transcript text exceeds the 60,000 character AI limit.");
+      setTranscripts((current) => ({ ...current, [selectedEntry.lesson.id]: normalized }));
+      setTranscriptNotice(`Loaded ${file.name} for “${selectedEntry.lesson.title}”.`);
+    } catch (error) {
+      setTranscriptNotice(error instanceof Error ? error.message : "Could not read transcript file.");
+    }
+  };
 
   const lessonEntries = modules.flatMap((module) => module.lessons.map((lesson) => ({ module, lesson })));
   const selectedEntry = lessonEntries.find((entry) => entry.lesson.id === selectedLessonId) ?? lessonEntries[0];
@@ -330,6 +396,12 @@ export default function Home() {
                   <div className="tutor-panel">
                     <span className="section-kicker">LOCAL AI TUTOR</span><h3>Ask about this lesson</h3>
                     <p>Paste an authorized transcript (SRT, VTT or plain text) to ground answers in the lesson.</p>
+                    <div className="transcript-upload-row">
+                      <label className="transcript-upload-button" htmlFor="lesson-transcript-file">Upload transcript</label>
+                      <input id="lesson-transcript-file" className="transcript-file-input" type="file" accept=".txt,.srt,.vtt,text/plain,text/vtt,application/x-subrip" onChange={(event) => { void handleTranscriptFile(event.target.files?.[0]); event.currentTarget.value = ""; }} />
+                      <span className="transcript-file-hint">TXT · SRT · VTT · max 500 KB</span>
+                    </div>
+                    {transcriptNotice && <div className="transcript-notice" role="status">{transcriptNotice}</div>}
                     <textarea aria-label="Lesson transcript" value={transcripts[selectedEntry.lesson.id] ?? ""} onChange={(event) => setTranscripts((current) => ({ ...current, [selectedEntry.lesson.id]: event.target.value }))} placeholder="Paste lesson transcript here…" />
                     <button className="lesson-complete study-guide-button" onClick={generateStudyGuide} disabled={isStudyGuideLoading}>{isStudyGuideLoading ? "Building study guide…" : "Generate study guide"} <Sparkles size={14} /></button>
                     {studyGuides[selectedEntry.lesson.id] && <div className="study-guide" aria-live="polite">
