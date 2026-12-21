@@ -53,7 +53,7 @@ export default function Home() {
 
   const handleImport = async () => {
     if (!playlistUrl.trim()) {
-      setNotice("Paste a YouTube playlist link to continue.");
+      setNotice("Paste a YouTube video or playlist link to continue.");
       return;
     }
     setIsImporting(true);
@@ -83,7 +83,7 @@ export default function Home() {
         videos: data.videos.length,
         duration: data.totalDurationSeconds,
       });
-      setNotice(`Your “${data.playlist.title}” learning path is ready with ${data.videos.length} lessons. It is currently organized by playlist order and video titles.`);
+      setNotice(`Your “${data.playlist.title}” learning path is ready with ${data.videos.length} lesson(s). It is currently organized using video metadata.`);
       setActiveNav("My roadmap");
       setShowImport(false);
     } catch (error) {
@@ -167,7 +167,7 @@ export default function Home() {
 
           {notice && <div className="notice"><Sparkles size={16} />{notice}<button onClick={() => setNotice("")}>Dismiss</button></div>}
 
-          {importedPlaylist && <section className="imported-banner"><div className="imported-icon"><Youtube size={18} /></div><div><span className="section-kicker">LATEST PLAYLIST IMPORT</span><strong>{importedPlaylist.title}</strong><small>{importedPlaylist.channelTitle} · {importedPlaylist.videos} videos · {Math.round(importedPlaylist.duration / 60)} min of indexed video metadata</small></div><span className="imported-ready"><CheckCircle2 size={14} /> Imported</span></section>}
+          {importedPlaylist && <section className="imported-banner"><div className="imported-icon"><Youtube size={18} /></div><div><span className="section-kicker">LATEST YOUTUBE IMPORT</span><strong>{importedPlaylist.title}</strong><small>{importedPlaylist.channelTitle} · {importedPlaylist.videos} videos · {Math.round(importedPlaylist.duration / 60)} min of indexed video metadata</small></div><span className="imported-ready"><CheckCircle2 size={14} /> Imported</span></section>}
 
           <section className="hero-grid">
             <div className="focus-card">
@@ -259,7 +259,7 @@ export default function Home() {
         </div>
       </section>
 
-      {showImport && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setShowImport(false)}><div className="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title"><button className="modal-close" onClick={() => setShowImport(false)}>×</button><div className="modal-icon"><Youtube size={22} /></div><span className="section-kicker">START SOMETHING NEW</span><h2 id="import-title">Turn a playlist into<br />your next big skill.</h2><p>Paste a YouTube playlist link. We&apos;ll organize the videos into a learning path you can actually follow.</p><label htmlFor="playlist-url">YOUTUBE PLAYLIST URL</label><div className="url-input"><Youtube size={17} /><input id="playlist-url" value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} placeholder="https://youtube.com/playlist?list=..." /></div><div className="modal-hint"><Sparkles size={14} /> Free to get started. No AI credits required for the demo.</div>
+      {showImport && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setShowImport(false)}><div className="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title"><button className="modal-close" onClick={() => setShowImport(false)}>×</button><div className="modal-icon"><Youtube size={22} /></div><span className="section-kicker">START SOMETHING NEW</span><h2 id="import-title">Turn a playlist into<br />your next big skill.</h2><p>Paste a YouTube video or playlist link. We&apos;ll turn it into a learning path you can actually follow.</p><label htmlFor="playlist-url">YOUTUBE VIDEO OR PLAYLIST URL</label><div className="url-input"><Youtube size={17} /><input id="playlist-url" value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} placeholder="https://youtube.com/watch?v=... or playlist URL" /></div><div className="modal-hint"><Sparkles size={14} /> Free to get started. No AI credits required for the demo.</div>
               {notice && <p className="modal-error" role="alert">{notice}</p>}<button className="primary-button modal-submit" onClick={handleImport} disabled={isImporting}>{isImporting ? "Importing playlist…" : "Import playlist"} {!isImporting && <ArrowRight size={16} />}</button></div></div>}
     </main>
   );
