@@ -11,17 +11,17 @@ function parseYouTubeInput(input: string): { type: "playlist"; id: string } | { 
     const host = url.hostname.toLowerCase().replace(/^www\./, "");
     if (!["youtube.com", "m.youtube.com", "music.youtube.com", "youtu.be"].includes(host)) return null;
 
-    const playlistId = url.searchParams.get("list");
-    if (playlistId && /^[A-Za-z0-9_-]{10,}$/.test(playlistId)) {
-      return { type: "playlist", id: playlistId };
-    }
-
     let videoId = url.searchParams.get("v");
     if (host === "youtu.be") videoId = url.pathname.split("/").filter(Boolean)[0] ?? null;
     if (!videoId && /^\/(shorts|embed|live)\//.test(url.pathname)) {
       videoId = url.pathname.split("/")[2] ?? null;
     }
-    return videoId && ID_PATTERN.test(videoId) ? { type: "video", id: videoId } : null;
+    if (videoId && ID_PATTERN.test(videoId)) return { type: "video", id: videoId };
+
+    const playlistId = url.searchParams.get("list");
+    return playlistId && /^[A-Za-z0-9_-]{10,}$/.test(playlistId)
+      ? { type: "playlist", id: playlistId }
+      : null;
   } catch {
     return null;
   }
