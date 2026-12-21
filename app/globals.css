@@ -66,3 +66,11 @@
 .study-guide li strong,.study-guide li span{display:block}
 .study-guide li strong{color:#e8e4f5;margin-bottom:2px}
 .study-guide li span{color:#aeb5c5}
+
+/* Transcript file import and persistent study materials */
+.transcript-upload-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.transcript-upload-button{display:inline-flex;align-items:center;border:1px solid #655a9d;background:#292440;color:#c9bdff;border-radius:7px;padding:8px 11px;font-size:10px;font-weight:700;cursor:pointer}
+.transcript-file-input{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+.transcript-file-input:focus-visible+.transcript-file-hint{outline:2px solid #a99aff;outline-offset:3px}
+.transcript-file-hint{font-size:9px;color:#7e8797}
+.transcript-notice{border:1px solid #343b4b;background:#171d28;color:#aeb8c9;border-radius:7px;padding:8px 10px;font-size:9px;line-height:1.5}
