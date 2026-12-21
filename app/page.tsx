@@ -1,0 +1,204 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import {
+  ArrowDownRight, ArrowRight, ArrowUpRight, Bell, BookOpen, BrainCircuit,
+  CalendarDays, Check, CheckCircle2, ChevronDown, CircleHelp, Clock3,
+  Compass, Flame, GraduationCap, LayoutDashboard, ListChecks, LockKeyhole,
+  MoreHorizontal, Play, Plus, Search, Settings2, Sparkles, Target, Trophy,
+  Youtube, Zap,
+} from "lucide-react";
+import { initialModules, weeklyActivity, type LearningModule } from "@/lib/course-data";
+
+const navItems = [
+  { label: "Overview", icon: LayoutDashboard },
+  { label: "My roadmap", icon: Compass },
+  { label: "Learning space", icon: BookOpen },
+  { label: "Assessments", icon: ListChecks },
+];
+
+export default function Home() {
+  const [modules, setModules] = useState<LearningModule[]>(initialModules);
+  const [activeNav, setActiveNav] = useState("Overview");
+  const [showImport, setShowImport] = useState(false);
+  const [playlistUrl, setPlaylistUrl] = useState("");
+  const [notice, setNotice] = useState("");
+  const [expanded, setExpanded] = useState("02");
+
+  const allLessons = modules.flatMap((module) => module.lessons);
+  const completed = allLessons.filter((lesson) => lesson.done).length;
+  const progress = Math.round((completed / allLessons.length) * 100);
+  const currentModule = modules.find((module) => module.status === "current") ?? modules[0];
+  const todayTasks = currentModule.lessons.filter((lesson) => !lesson.done).slice(0, 2);
+
+  const toggleLesson = (moduleId: string, lessonId: string) => {
+    setModules((current) => current.map((module) => ({
+      ...module,
+      lessons: module.lessons.map((lesson) => lesson.id === lessonId ? { ...lesson, done: !lesson.done } : lesson),
+    })));
+  };
+
+  const handleImport = () => {
+    if (!playlistUrl.trim()) {
+      setNotice("Paste a YouTube playlist link to continue.");
+      return;
+    }
+    setNotice("Playlist import is the next integration milestone. Your roadmap preview is ready to explore.");
+    setShowImport(false);
+  };
+
+  const greeting = useMemo(() => {
+    const hour = new Date().getHours();
+    return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  }, []);
+
+  return (
+    <main className="app-shell">
+      <aside className="sidebar">
+        <a className="brand" href="#" aria-label="LearnOS home">
+          <span className="brand-mark"><BrainCircuit size={21} strokeWidth={2.2} /></span>
+          <span>learn<span className="brand-accent">os</span><small>YOUR LEARNING OS</small></span>
+        </a>
+
+        <div className="workspace-switcher">
+          <div className="workspace-avatar">S</div>
+          <div><strong>Personal space</strong><span>Free workspace</span></div>
+          <ChevronDown size={15} />
+        </div>
+
+        <div className="nav-label">WORKSPACE</div>
+        <nav className="main-nav" aria-label="Main navigation">
+          {navItems.map(({ label, icon: Icon }) => (
+            <button key={label} className={activeNav === label ? "nav-item active" : "nav-item"} onClick={() => setActiveNav(label)}>
+              <Icon size={17} /><span>{label}</span>{label === "My roadmap" && <span className="nav-count">1</span>}
+            </button>
+          ))}
+        </nav>
+
+        <div className="nav-label library-label">YOUR LEARNING</div>
+        <button className="course-mini active-course" onClick={() => setActiveNav("Overview")}>
+          <span className="course-dot purple" /><span>Machine Learning</span><MoreHorizontal size={16} />
+        </button>
+        <button className="course-mini" onClick={() => setShowImport(true)}>
+          <span className="course-dot green" /><span>Add a learning path</span><Plus size={15} />
+        </button>
+
+        <div className="sidebar-bottom">
+          <div className="streak-card">
+            <div className="streak-icon"><Flame size={17} fill="currentColor" /></div>
+            <div><strong>4 day streak</strong><span>You&apos;re building a habit!</span></div>
+            <span className="streak-spark">✦</span>
+          </div>
+          <button className="nav-item"><Settings2 size={17} /><span>Settings</span></button>
+          <div className="profile-row">
+            <div className="profile-avatar">SJ</div>
+            <div><strong>Your learning space</strong><span>Free plan</span></div>
+            <MoreHorizontal size={17} />
+          </div>
+        </div>
+      </aside>
+
+      <section className="main-area">
+        <header className="topbar">
+          <div className="breadcrumb"><span>Workspace</span><span className="crumb-slash">/</span><strong>{activeNav}</strong></div>
+          <div className="top-actions">
+            <div className="search-box"><Search size={15} /><span>Search anything</span><kbd>⌘ K</kbd></div>
+            <button className="icon-button" aria-label="Notifications"><Bell size={18} /><i /></button>
+            <div className="top-avatar">SJ</div>
+          </div>
+        </header>
+
+        <div className="content-wrap">
+          <div className="welcome-row">
+            <div>
+              <div className="eyebrow"><span className="live-dot" /> YOUR PERSONAL LEARNING SPACE</div>
+              <h1>{greeting}, Srujan <span className="wave">✳</span></h1>
+              <p className="welcome-subtitle">Small steps every day. Big skills over time.</p>
+            </div>
+            <button className="primary-button" onClick={() => setShowImport(true)}><Plus size={17} /> New learning path</button>
+          </div>
+
+          {notice && <div className="notice"><Sparkles size={16} />{notice}<button onClick={() => setNotice("")}>Dismiss</button></div>}
+
+          <section className="hero-grid">
+            <div className="focus-card">
+              <div className="focus-topline"><span className="focus-tag"><span /> CURRENT FOCUS</span><button aria-label="More focus options"><MoreHorizontal size={19} /></button></div>
+              <div className="focus-body">
+                <div className="focus-copy">
+                  <div className="course-kicker">YOUR ACTIVE LEARNING PATH</div>
+                  <h2>Machine<br />Learning<span className="title-period">.</span></h2>
+                  <p>From foundational concepts to building models that solve real problems.</p>
+                  <div className="focus-meta"><span><BookOpen size={14} /> 5 modules</span><span><Clock3 size={14} /> 26h 55m total</span><span><Target size={14} /> Intermediate goal</span></div>
+                  <button className="focus-cta" onClick={() => setActiveNav("Learning space")}>Continue learning <ArrowRight size={16} /></button>
+                </div>
+                <div className="orbit-art" aria-hidden="true">
+                  <div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="orbit orbit-three" />
+                  <div className="orbit-core"><BrainCircuit size={38} /></div>
+                  <span className="orbit-chip chip-one">ML</span><span className="orbit-chip chip-two">01</span><span className="orbit-chip chip-three">✳</span>
+                </div>
+              </div>
+              <div className="focus-footer"><span>YOUR JOURNEY</span><div className="focus-progress"><i style={{ width: progress + "%" }} /></div><strong>{progress}%</strong><span className="footer-separator" /><span>EST. FINISH</span><strong>Jan 24</strong></div>
+            </div>
+
+            <div className="today-card">
+              <div className="card-heading"><div><span className="section-kicker">YOUR DAILY PLAN</span><h3>Today&apos;s focus</h3></div><span className="date-pill"><CalendarDays size={13} /> DAY 08</span></div>
+              <div className="today-progress"><div className="today-progress-track"><i style={{ width: (todayTasks.length === 0 ? 100 : todayTasks.filter((task) => task.done).length / todayTasks.length * 100) + "%" }} /></div><span>{todayTasks.filter((task) => task.done).length}/{todayTasks.length} done</span></div>
+              <div className="task-list">
+                {todayTasks.length ? todayTasks.map((task) => (
+                  <button className={task.done ? "task-row task-done" : "task-row"} key={task.id} onClick={() => toggleLesson(currentModule.id, task.id)}>
+                    <span className="task-check">{task.done && <Check size={13} />}</span>
+                    <span className="task-info"><strong>{task.title}</strong><small>{task.kind === "watch" ? "Watch & understand" : "Hands-on practice"} · {task.duration}</small></span>
+                    <ArrowRight size={15} />
+                  </button>
+                )) : <div className="empty-tasks">You&apos;re all caught up. Nice work!</div>}
+              </div>
+              <button className="view-plan" onClick={() => setActiveNav("My roadmap")}>View full daily plan <ArrowRight size={15} /></button>
+            </div>
+          </section>
+
+          <section className="stats-grid">
+            <div className="stat-card"><div className="stat-icon violet"><BookOpen size={17} /></div><span className="stat-label">LEARNING PROGRESS</span><div className="stat-value">{progress}<small>%</small></div><div className="stat-foot"><span className="positive"><ArrowUpRight size={13} /> 8.4%</span> vs. last week</div><div className="stat-line"><i style={{ width: progress + "%" }} /></div></div>
+            <div className="stat-card"><div className="stat-icon orange"><Clock3 size={17} /></div><span className="stat-label">TIME INVESTED</span><div className="stat-value">12<small>h</small> 40<small>m</small></div><div className="stat-foot"><span className="positive"><ArrowUpRight size={13} /> 2h 10m</span> this week</div><div className="mini-bars">{weeklyActivity.map((height, i) => <i key={i} style={{ height: height + "%" }} />)}</div></div>
+            <div className="stat-card"><div className="stat-icon green"><Target size={17} /></div><span className="stat-label">CONCEPTS MASTERED</span><div className="stat-value">18<small>/ 42</small></div><div className="stat-foot"><span className="positive">+5 concepts</span> this week</div><div className="stat-line green-line"><i style={{ width: "43%" }} /></div></div>
+            <div className="stat-card"><div className="stat-icon pink"><Flame size={17} /></div><span className="stat-label">CURRENT STREAK</span><div className="stat-value">4<small> days</small></div><div className="stat-foot"><span className="positive">Personal best: 9</span></div><div className="streak-dots"><i /><i /><i /><i className="today-dot" /><i /><i /><i /></div></div>
+          </section>
+
+          <section className="lower-grid">
+            <div className="roadmap-card">
+              <div className="section-heading"><div><span className="section-kicker">THE BIG PICTURE</span><h3>Your learning roadmap</h3><p>A clear path from curious to confident.</p></div><button className="text-button" onClick={() => setActiveNav("My roadmap")}>Explore roadmap <ArrowUpRight size={15} /></button></div>
+              <div className="roadmap-list">
+                {modules.map((module, index) => {
+                  const doneCount = module.lessons.filter((lesson) => lesson.done).length;
+                  const isExpanded = expanded === module.id;
+                  return <div className={"roadmap-module " + module.status} key={module.id}>
+                    <button className="module-main" onClick={() => setExpanded(isExpanded ? "" : module.id)}>
+                      <span className="module-marker">{module.status === "completed" ? <Check size={15} /> : module.status === "current" ? <span className="marker-current" /> : <LockKeyhole size={13} />}</span>
+                      <span className="module-copy"><strong>{module.title}</strong><small>{module.subtitle}</small></span>
+                      <span className="module-meta">{doneCount}/{module.lessons.length} lessons <i /> {module.duration}</span>
+                      <ChevronDown size={16} className={isExpanded ? "chevron rotated" : "chevron"} />
+                    </button>
+                    {isExpanded && <div className="module-lessons">{module.lessons.map((lesson) => <button key={lesson.id} className="lesson-row" onClick={() => toggleLesson(module.id, lesson.id)}><span className={lesson.done ? "lesson-status checked" : "lesson-status"}>{lesson.done && <Check size={11} />}</span><span>{lesson.title}</span><small>{lesson.duration}</small><span className={"lesson-type " + lesson.kind}>{lesson.kind}</span></button>)}</div>}
+                  </div>;
+                })}
+              </div>
+            </div>
+
+            <div className="side-column">
+              <div className="velocity-card">
+                <div className="section-heading compact"><div><span className="section-kicker">YOUR CONSISTENCY</span><h3>Learning rhythm</h3></div><button className="more-button"><MoreHorizontal size={18} /></button></div>
+                <div className="rhythm-summary"><strong>6.4 <small>hrs</small></strong><span><span className="positive"><ArrowUpRight size={13} /> 12%</span> this week</span></div>
+                <div className="chart-area"><div className="chart-guides"><i>3h</i><i>2h</i><i>1h</i><i>0</i></div><div className="chart-bars">{weeklyActivity.map((height, i) => <div className="chart-column" key={i}><div className="chart-bar-wrap"><i className={i === 5 ? "chart-bar highlighted" : "chart-bar"} style={{ height: height + "%" }} /></div><span>{["M", "T", "W", "T", "F", "S", "S"][i]}</span></div>)}</div></div>
+                <div className="chart-caption"><span><i /> Study time</span><span>Last 7 days</span></div>
+              </div>
+              <div className="insight-card"><div className="insight-icon"><Sparkles size={17} /></div><div><span className="section-kicker">A LITTLE INSIGHT</span><h4>You&apos;re finding your rhythm.</h4><p>You complete practice tasks faster when you study in the morning. Keep that momentum going.</p><button onClick={() => setNotice("Insight details will become personalized as your learning history grows.")}>See learning insights <ArrowRight size={13} /></button></div></div>
+            </div>
+          </section>
+
+          <footer className="footer-note"><span>Made for curious minds.</span><span><span className="footer-spark">✳</span> Keep showing up. It adds up.</span></footer>
+        </div>
+      </section>
+
+      {showImport && <div className="modal-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setShowImport(false)}><div className="import-modal" role="dialog" aria-modal="true" aria-labelledby="import-title"><button className="modal-close" onClick={() => setShowImport(false)}>×</button><div className="modal-icon"><Youtube size={22} /></div><span className="section-kicker">START SOMETHING NEW</span><h2 id="import-title">Turn a playlist into<br />your next big skill.</h2><p>Paste a YouTube playlist link. We&apos;ll organize the videos into a learning path you can actually follow.</p><label htmlFor="playlist-url">YOUTUBE PLAYLIST URL</label><div className="url-input"><Youtube size={17} /><input id="playlist-url" value={playlistUrl} onChange={(event) => setPlaylistUrl(event.target.value)} placeholder="https://youtube.com/playlist?list=..." /></div><div className="modal-hint"><Sparkles size={14} /> Free to get started. No AI credits required for the demo.</div><button className="primary-button modal-submit" onClick={handleImport}>Build my learning path <ArrowRight size={16} /></button></div></div>}
+    </main>
+  );
+}
