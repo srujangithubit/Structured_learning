@@ -51,6 +51,8 @@ export default function Home() {
   const [studyGuides, setStudyGuides] = useState<Record<string, { summary: string; concepts: { name: string; explanation: string }[]; takeaways: string[]; revisionNotes: string[] }>>({});
   const [workspaceDataLoaded, setWorkspaceDataLoaded] = useState(false);
   const [transcriptNotice, setTranscriptNotice] = useState("");
+  const [conceptRoadmap, setConceptRoadmap] = useState<{ orderedLessons: { lessonId: string; title: string; concepts: string[]; prerequisites: string[] }[]; warnings: string[] } | null>(null);
+  const [isConceptRoadmapLoading, setIsConceptRoadmapLoading] = useState(false);
 
   const allLessons = modules.flatMap((module) => module.lessons);
   const completed = allLessons.filter((lesson) => lesson.done).length;
@@ -74,9 +76,11 @@ export default function Home() {
       const savedTranscripts = window.localStorage.getItem("learnos-transcripts-v1");
       const savedGuides = window.localStorage.getItem("learnos-study-guides-v1");
       const savedNotes = window.localStorage.getItem("learnos-notes-v1");
+      const savedConceptRoadmap = window.localStorage.getItem("learnos-concept-roadmap-v1");
       if (savedTranscripts) setTranscripts(JSON.parse(savedTranscripts));
       if (savedGuides) setStudyGuides(JSON.parse(savedGuides));
       if (savedNotes) setLessonNotes(JSON.parse(savedNotes));
+      if (savedConceptRoadmap) setConceptRoadmap(JSON.parse(savedConceptRoadmap));
     } catch {
       setTranscriptNotice("Some saved lesson data could not be read. You can re-import your transcript.");
     } finally {
@@ -90,10 +94,11 @@ export default function Home() {
       window.localStorage.setItem("learnos-transcripts-v1", JSON.stringify(transcripts));
       window.localStorage.setItem("learnos-study-guides-v1", JSON.stringify(studyGuides));
       window.localStorage.setItem("learnos-notes-v1", JSON.stringify(lessonNotes));
+      if (conceptRoadmap) window.localStorage.setItem("learnos-concept-roadmap-v1", JSON.stringify(conceptRoadmap));
     } catch {
       setTranscriptNotice("Browser storage is full. Remove a large transcript or clear old study guides.");
     }
-  }, [workspaceDataLoaded, transcripts, studyGuides, lessonNotes]);
+  }, [workspaceDataLoaded, transcripts, studyGuides, lessonNotes, conceptRoadmap]);
 
   const handleTranscriptFile = async (file?: File) => {
     if (!file || !selectedEntry) return;
@@ -227,6 +232,34 @@ export default function Home() {
       setTutorAnswer((current) => ({ ...current, [selectedEntry.lesson.id]: error instanceof Error ? error.message : "Study guide generation failed." }));
     } finally {
       setIsStudyGuideLoading(false);
+    }
+  };
+
+  const generateConceptRoadmap = async () => {
+    const lessonsWithTranscripts = lessonEntries
+      .filter(({ lesson }) => (transcripts[lesson.id] ?? "").trim().length > 0)
+      .slice(0, 25)
+      .map(({ lesson }) => ({ id: lesson.id, title: lesson.title, transcript: transcripts[lesson.id] }));
+    if (lessonsWithTranscripts.length < 2) {
+      setTranscriptNotice("Upload transcripts for at least two lessons to build a concept-based roadmap.");
+      return;
+    }
+    setIsConceptRoadmapLoading(true);
+    setTranscriptNotice("");
+    try {
+      const response = await fetch("/api/ai/concept-roadmap", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lessons: lessonsWithTranscripts }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Concept roadmap generation failed.");
+      setConceptRoadmap(data.roadmap);
+      setTranscriptNotice("Concept-based roadmap generated from your uploaded lesson transcripts.");
+    } catch (error) {
+      setTranscriptNotice(error instanceof Error ? error.message : "Concept roadmap generation failed.");
+    } finally {
+      setIsConceptRoadmapLoading(false);
     }
   };
 
@@ -417,7 +450,8 @@ export default function Home() {
                     <small className="tutor-hint">Uses Ollama on your machine when available. Transcript stays in this browser and is sent only to your local app server.</small>
                   </div></aside>
               </> : <p>No lessons yet. Import a YouTube video or playlist to begin.</p>}
-              <div className="workspace-lesson-list"><div className="section-heading"><div><span className="section-kicker">YOUR CURRICULUM</span><h3>All lessons</h3></div></div>{modules.map((module) => <div className="roadmap-module" key={module.id}><div className="module-main"><span className="module-copy"><strong>{module.title}</strong><small>{module.subtitle}</small></span><span className="module-meta">{module.lessons.filter((lesson) => lesson.done).length}/{module.lessons.length} complete</span></div>{module.lessons.map((lesson) => <button key={lesson.id} className={selectedEntry?.lesson.id === lesson.id ? "lesson-row selected-lesson" : "lesson-row"} onClick={() => setSelectedLessonId(lesson.id)}><span className={lesson.done ? "lesson-status checked" : "lesson-status"}>{lesson.done && <Check size={11} />}</span><span>{lesson.title}</span><small>{lesson.duration}</small><span className={"lesson-type " + lesson.kind}>{lesson.kind}</span></button>)}</div>)}</div>
+              <div className="workspace-lesson-list"><div className="section-heading"><div><span className="section-kicker">YOUR CURRICULUM</span><h3>All lessons</h3></div></div><button className="lesson-complete concept-roadmap-button" onClick={generateConceptRoadmap} disabled={isConceptRoadmapLoading}>{isConceptRoadmapLoading ? "Analyzing lesson concepts…" : "Build concept roadmap"} <Sparkles size={14} /></button>
+                {conceptRoadmap && <div className="concept-roadmap-panel"><div className="study-guide-heading"><span className="section-kicker">PREREQUISITE-AWARE LEARNING ORDER</span><button onClick={() => setConceptRoadmap(null)}>Clear</button></div>{conceptRoadmap.warnings.map((warning, index) => <p className="concept-roadmap-warning" key={index}>{warning}</p>)}{conceptRoadmap.orderedLessons.map((item, index) => <div className="concept-roadmap-item" key={item.lessonId}><strong>{index + 1}. {item.title}</strong><span>Concepts: {item.concepts.join(", ") || "Not identified"}</span><span>Prerequisites: {item.prerequisites.join(", ") || "None identified"}</span></div>)}</div>}{modules.map((module) => <div className="roadmap-module" key={module.id}><div className="module-main"><span className="module-copy"><strong>{module.title}</strong><small>{module.subtitle}</small></span><span className="module-meta">{module.lessons.filter((lesson) => lesson.done).length}/{module.lessons.length} complete</span></div>{module.lessons.map((lesson) => <button key={lesson.id} className={selectedEntry?.lesson.id === lesson.id ? "lesson-row selected-lesson" : "lesson-row"} onClick={() => setSelectedLessonId(lesson.id)}><span className={lesson.done ? "lesson-status checked" : "lesson-status"}>{lesson.done && <Check size={11} />}</span><span>{lesson.title}</span><small>{lesson.duration}</small><span className={"lesson-type " + lesson.kind}>{lesson.kind}</span></button>)}</div>)}</div>
             </div> : activeNav === "Assessments" ? <div className="module-lessons"><div className="lesson-row"><span className="lesson-status">1</span><span><strong>Knowledge check</strong><small>Coming soon · Based on completed lessons</small></span><span className="lesson-type">QUIZ</span></div><p style={{ padding: 16, color: "var(--muted, #999)" }}>Assessments will become available as you complete more lessons.</p></div> : modules.map((module) => <div className="roadmap-module" key={module.id}>
               <button className="module-main" onClick={() => setExpanded(expanded === module.id ? "" : module.id)}>
                 <span className="module-marker">{module.status === "completed" ? <Check size={15} /> : module.status === "current" ? <span className="marker-current" /> : <LockKeyhole size={13} />}</span>
