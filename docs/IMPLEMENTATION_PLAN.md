@@ -1,48 +1,65 @@
-# Implementation Plan
+# Implementation Plan — Free-Tier-Only
 
-## Milestone 0 — repository and product foundation
-- [x] Document product scope, architecture, and policy-sensitive boundaries
-- [ ] Establish app workspace, linting, type checking, and CI
-- [ ] Create design tokens and reusable application shell
+## Budget rule
 
-## Milestone 1 — polished frontend prototype
-- [ ] Landing page and playlist import flow
-- [ ] Preference onboarding (goal, level, daily study minutes, learning style)
-- [ ] Dashboard with current checkpoint and progress
-- [ ] Interactive roadmap with prerequisite states
+Every milestone must remain usable without a paid plan. Default to local development and open-source components. Free hosted tiers are optional convenience, not hard dependencies. No automatic paid AI fallback, no paid transcript service, and no required managed Redis.
+
+## Milestone 0 — repository foundation
+- [x] Product scope and architecture documented
+- [x] Free-tier-only constraint documented
+- [ ] Workspace, linting, type checking, and CI
+- [ ] Environment validation and safe example configuration
+
+## Milestone 1 — frontend prototype
+- [ ] Next.js App Router + TypeScript
+- [ ] Premium responsive landing page
+- [ ] Playlist import and preference onboarding
+- [ ] Dashboard and current checkpoint
+- [ ] Interactive roadmap graph
 - [ ] Learning workspace with YouTube embed, notes, and tutor panel
-- [ ] Responsive layouts and accessible keyboard interactions
+- [ ] Demo data mode so UI works without API keys
 
-## Milestone 2 — playlist catalog
-- [ ] Server-side YouTube API adapter and key configuration
-- [ ] URL/ID validation, pagination, metadata hydration
-- [ ] Processing state and quota-aware retry behavior
-- [ ] Transcript availability state and user-authorized transcript upload
+## Milestone 2 — free playlist ingestion
+- [ ] YouTube Data API metadata adapter
+- [ ] Playlist ID parsing and pagination
+- [ ] Metadata caching within applicable policy requirements
+- [ ] Quota/error states and per-user limits
+- [ ] Transcript upload for creator-authorized/user-provided files
+- [ ] Explicit unavailable-transcript state; no scraping dependency
 
-## Milestone 3 — curriculum intelligence
-- [ ] Transcript cleaning, chunking, source/timestamp provenance
-- [ ] Structured LLM output contracts and schema validation
-- [ ] Concept extraction, merge/deduplication, evidence links
-- [ ] Prerequisite graph cycle detection and confidence scores
-- [ ] Human-editable generated curriculum
+## Milestone 3 — local AI curriculum
+- [ ] Provider interface
+- [ ] Ollama adapter for local inference
+- [ ] Deterministic demo provider (no API key)
+- [ ] Structured output schemas and validation
+- [ ] Concept extraction, deduplication, evidence links
+- [ ] Prerequisite graph cycle detection
+- [ ] Human-editable curriculum
+- [ ] Local embedding/retrieval as an optional enhancement
 
-## Milestone 4 — planner and progress
-- [ ] Daily activity planner constrained by weekly availability
-- [ ] Completion events and learning sessions
+## Milestone 4 — planning and progress
+- [ ] Daily planner constrained by available study minutes
+- [ ] Activity completion and learning sessions
 - [ ] Adaptive remaining-time estimate with explanations
 - [ ] Rescheduling that preserves completed work
-- [ ] Assessments and spaced review reminders
+- [ ] Assessments and revision reminders
 
-## Milestone 5 — production hardening
-- [ ] Authentication, tenant isolation, and authorization tests
-- [ ] Background worker, Redis queue, idempotency, retry/dead-letter
-- [ ] Observability, audit events, cost controls, rate limits
+## Milestone 5 — free-tier deployment and hardening
+- [ ] Local Docker Compose setup for PostgreSQL and app
+- [ ] Optional Supabase Free database/auth instructions
+- [ ] Optional eligible Vercel Hobby deployment instructions
+- [ ] PostgreSQL-backed job worker; no mandatory Redis
+- [ ] Authentication and tenant isolation tests
+- [ ] Rate limits, quota controls, and structured logging
 - [ ] Accessibility, responsive, integration, and end-to-end tests
-- [ ] Deployment and secret-management documentation
+- [ ] Verify provider terms and free-tier quotas before each release
 
-## Engineering principles
-- Build a working vertical slice before expanding the feature set.
-- Keep AI behind provider interfaces and validate every structured response.
-- Keep playlist metadata, transcript text, and generated learning content provenance-aware.
-- Do not imply that all public YouTube videos have retrievable transcripts.
-- The timeline is an estimate and should explain the signals behind each revision.
+## Acceptance criteria
+
+- The app boots locally without paid credentials.
+- Demo mode can generate and explore a sample roadmap.
+- Playlist metadata import works when a YouTube API key is configured.
+- AI generation works locally when Ollama is configured.
+- Missing transcript content is visible and does not block metadata-only roadmap generation.
+- No feature silently sends data to a paid provider.
+- No required dependency has a paid-only service requirement.
