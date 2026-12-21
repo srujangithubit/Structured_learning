@@ -28,6 +28,10 @@ export default function Home() {
   const [importedPlaylist, setImportedPlaylist] = useState<{ title: string; channelTitle: string; videos: number; duration: number } | null>(null);
   const [selectedLessonId, setSelectedLessonId] = useState<string>("");
   const [lessonNotes, setLessonNotes] = useState<Record<string, string>>({});
+  const [transcripts, setTranscripts] = useState<Record<string, string>>({});
+  const [tutorQuestion, setTutorQuestion] = useState("");
+  const [tutorAnswer, setTutorAnswer] = useState<Record<string, string>>({});
+  const [isTutorLoading, setIsTutorLoading] = useState(false);
 
   const allLessons = modules.flatMap((module) => module.lessons);
   const completed = allLessons.filter((lesson) => lesson.done).length;
@@ -108,6 +112,29 @@ export default function Home() {
       setNotice(error instanceof Error ? error.message : "Unable to import playlist.");
     } finally {
       setIsImporting(false);
+    }
+  };
+
+  const askTutor = async () => {
+    if (!selectedEntry) return;
+    const transcript = transcripts[selectedEntry.lesson.id]?.trim() ?? "";
+    const question = tutorQuestion.trim();
+    if (!transcript) { setTutorAnswer((current) => ({ ...current, [selectedEntry.lesson.id]: "Add a transcript below first. Use a transcript you own or are authorized to use." })); return; }
+    if (!question) return;
+    setIsTutorLoading(true);
+    try {
+      const response = await fetch("/api/ai/lesson", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ transcript, question, lessonTitle: selectedEntry.lesson.title }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Tutor request failed.");
+      setTutorAnswer((current) => ({ ...current, [selectedEntry.lesson.id]: data.answer }));
+    } catch (error) {
+      setTutorAnswer((current) => ({ ...current, [selectedEntry.lesson.id]: error instanceof Error ? error.message : "Tutor request failed." }));
+    } finally {
+      setIsTutorLoading(false);
     }
   };
 
@@ -273,7 +300,16 @@ export default function Home() {
                   <div className="learning-player-info"><div><span className="section-kicker">{selectedEntry.module.title}</span><h2>{selectedEntry.lesson.title}</h2><p>{selectedEntry.lesson.duration} · {selectedEntry.lesson.kind === "watch" ? "Video lesson" : "Practice lesson"}</p></div><button className={selectedEntry.lesson.done ? "lesson-complete completed-button" : "lesson-complete"} onClick={() => toggleLesson(selectedEntry.module.id, selectedEntry.lesson.id)}>{selectedEntry.lesson.done ? <><CheckCircle2 size={15} /> Completed</> : <><Check size={15} /> Mark complete</>}</button></div>
                   <div className="lesson-navigation"><button onClick={() => moveLesson(-1)} disabled={selectedIndex <= 0}>← Previous lesson</button><span>Lesson {selectedIndex + 1} of {lessonEntries.length}</span><button onClick={() => moveLesson(1)} disabled={selectedIndex >= lessonEntries.length - 1}>Next lesson →</button></div>
                 </div>
-                <aside className="lesson-notes-card"><span className="section-kicker">YOUR PERSONAL NOTES</span><h3>Capture what you learn</h3><p>Notes are saved automatically in this browser for this lesson.</p><textarea value={lessonNotes[selectedEntry.lesson.id] ?? ""} onChange={(event) => setLessonNotes((current) => ({ ...current, [selectedEntry.lesson.id]: event.target.value }))} placeholder="Write key ideas, questions, examples, or things to revisit…" /><div className="notes-footer"><span><CheckCircle2 size={13} /> Auto-saved locally</span><span>{(lessonNotes[selectedEntry.lesson.id] ?? "").trim().split(/\\s+/).filter(Boolean).length} words</span></div></aside>
+                <aside className="lesson-notes-card"><span className="section-kicker">YOUR PERSONAL NOTES</span><h3>Capture what you learn</h3><p>Notes are saved automatically in this browser for this lesson.</p><textarea value={lessonNotes[selectedEntry.lesson.id] ?? ""} onChange={(event) => setLessonNotes((current) => ({ ...current, [selectedEntry.lesson.id]: event.target.value }))} placeholder="Write key ideas, questions, examples, or things to revisit…" /><div className="notes-footer"><span><CheckCircle2 size={13} /> Auto-saved locally</span><span>{(lessonNotes[selectedEntry.lesson.id] ?? "").trim().split(/\\s+/).filter(Boolean).length} words</span></div>
+                  <div className="tutor-panel">
+                    <span className="section-kicker">LOCAL AI TUTOR</span><h3>Ask about this lesson</h3>
+                    <p>Paste an authorized transcript (SRT, VTT or plain text) to ground answers in the lesson.</p>
+                    <textarea aria-label="Lesson transcript" value={transcripts[selectedEntry.lesson.id] ?? ""} onChange={(event) => setTranscripts((current) => ({ ...current, [selectedEntry.lesson.id]: event.target.value }))} placeholder="Paste lesson transcript here…" />
+                    <input aria-label="Question for tutor" value={tutorQuestion} onChange={(event) => setTutorQuestion(event.target.value)} placeholder="What would you like to understand?" />
+                    <button className="lesson-complete" onClick={askTutor} disabled={isTutorLoading}>{isTutorLoading ? "Thinking…" : "Ask local tutor"} <Sparkles size={14} /></button>
+                    {tutorAnswer[selectedEntry.lesson.id] && <div className="tutor-answer" role="status">{tutorAnswer[selectedEntry.lesson.id]}</div>}
+                    <small className="tutor-hint">Uses Ollama on your machine when available. Transcript stays in this browser and is sent only to your local app server.</small>
+                  </div></aside>
               </> : <p>No lessons yet. Import a YouTube video or playlist to begin.</p>}
               <div className="workspace-lesson-list"><div className="section-heading"><div><span className="section-kicker">YOUR CURRICULUM</span><h3>All lessons</h3></div></div>{modules.map((module) => <div className="roadmap-module" key={module.id}><div className="module-main"><span className="module-copy"><strong>{module.title}</strong><small>{module.subtitle}</small></span><span className="module-meta">{module.lessons.filter((lesson) => lesson.done).length}/{module.lessons.length} complete</span></div>{module.lessons.map((lesson) => <button key={lesson.id} className={selectedEntry?.lesson.id === lesson.id ? "lesson-row selected-lesson" : "lesson-row"} onClick={() => setSelectedLessonId(lesson.id)}><span className={lesson.done ? "lesson-status checked" : "lesson-status"}>{lesson.done && <Check size={11} />}</span><span>{lesson.title}</span><small>{lesson.duration}</small><span className={"lesson-type " + lesson.kind}>{lesson.kind}</span></button>)}</div>)}</div>
             </div> : activeNav === "Assessments" ? <div className="module-lessons"><div className="lesson-row"><span className="lesson-status">1</span><span><strong>Knowledge check</strong><small>Coming soon · Based on completed lessons</small></span><span className="lesson-type">QUIZ</span></div><p style={{ padding: 16, color: "var(--muted, #999)" }}>Assessments will become available as you complete more lessons.</p></div> : modules.map((module) => <div className="roadmap-module" key={module.id}>
