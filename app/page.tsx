@@ -26,6 +26,8 @@ export default function Home() {
   const [expanded, setExpanded] = useState("02");
   const [isImporting, setIsImporting] = useState(false);
   const [importedPlaylist, setImportedPlaylist] = useState<{ title: string; channelTitle: string; videos: number; duration: number } | null>(null);
+  const [selectedLessonId, setSelectedLessonId] = useState<string>("");
+  const [lessonNotes, setLessonNotes] = useState<Record<string, string>>({});
 
   const allLessons = modules.flatMap((module) => module.lessons);
   const completed = allLessons.filter((lesson) => lesson.done).length;
@@ -43,6 +45,21 @@ export default function Home() {
   useEffect(() => {
     window.localStorage.setItem("learnos-progress-v1", JSON.stringify(modules));
   }, [modules]);
+
+  const lessonEntries = modules.flatMap((module) => module.lessons.map((lesson) => ({ module, lesson })));
+  const selectedEntry = lessonEntries.find((entry) => entry.lesson.id === selectedLessonId) ?? lessonEntries[0];
+  const selectedIndex = selectedEntry ? lessonEntries.findIndex((entry) => entry.lesson.id === selectedEntry.lesson.id) : -1;
+  const selectedVideoId = selectedEntry?.lesson.id.startsWith("youtube-") ? selectedEntry.lesson.id.slice("youtube-".length) : null;
+
+  const openLesson = (lessonId: string) => {
+    setSelectedLessonId(lessonId);
+    setActiveNav("Learning space");
+  };
+
+  const moveLesson = (direction: -1 | 1) => {
+    const next = lessonEntries[selectedIndex + direction];
+    if (next) setSelectedLessonId(next.lesson.id);
+  };
 
   const toggleLesson = (moduleId: string, lessonId: string) => {
     setModules((current) => current.map((module) => ({
@@ -226,7 +243,7 @@ export default function Home() {
                       <span className="module-meta">{doneCount}/{module.lessons.length} lessons <i /> {module.duration}</span>
                       <ChevronDown size={16} className={isExpanded ? "chevron rotated" : "chevron"} />
                     </button>
-                    {isExpanded && <div className="module-lessons">{module.lessons.map((lesson) => <button key={lesson.id} className="lesson-row" onClick={() => toggleLesson(module.id, lesson.id)}><span className={lesson.done ? "lesson-status checked" : "lesson-status"}>{lesson.done && <Check size={11} />}</span><span>{lesson.title}</span><small>{lesson.duration}</small><span className={"lesson-type " + lesson.kind}>{lesson.kind}</span></button>)}</div>}
+                    {isExpanded && <div className="module-lessons">{module.lessons.map((lesson) => <button key={lesson.id} className="lesson-row" onClick={() => openLesson(lesson.id)}><span className={lesson.done ? "lesson-status checked" : "lesson-status"}>{lesson.done && <Check size={11} />}</span><span>{lesson.title}</span><small>{lesson.duration}</small><span className={"lesson-type " + lesson.kind}>{lesson.kind}</span></button>)}</div>}
                   </div>;
                 })}
               </div>
@@ -246,7 +263,19 @@ export default function Home() {
           <footer className="footer-note"><span>Made for curious minds.</span><span><span className="footer-spark">✳</span> Keep showing up. It adds up.</span></footer>
           </> : <section className="roadmap-card" style={{ marginTop: 28, padding: 28 }}>
             <div className="section-heading"><div><span className="section-kicker">LEARNOS WORKSPACE</span><h3>{activeNav}</h3><p>{activeNav === "My roadmap" ? "Your modules, milestones and lesson progress in one place." : activeNav === "Learning space" ? "Pick up where you left off and work through your lessons." : "Review your learning progress and check your understanding."}</p></div></div>
-            {activeNav === "Assessments" ? <div className="module-lessons"><div className="lesson-row"><span className="lesson-status">1</span><span><strong>Knowledge check</strong><small>Coming soon · Based on completed lessons</small></span><span className="lesson-type">QUIZ</span></div><p style={{ padding: 16, color: "var(--muted, #999)" }}>Assessments will become available as you complete more lessons.</p></div> : modules.map((module) => <div className="roadmap-module" key={module.id}>
+            {activeNav === "Learning space" ? <div className="learning-workspace">
+              {selectedEntry ? <>
+                <div className="learning-player-card">
+                  <div className="learning-player">
+                    {selectedVideoId ? <iframe src={`https://www.youtube-nocookie.com/embed/${selectedVideoId}`} title={selectedEntry.lesson.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /> : <div className="player-placeholder"><Play size={30} /><strong>Video player</strong><span>This demo lesson does not have a linked YouTube video yet.</span></div>}
+                  </div>
+                  <div className="learning-player-info"><div><span className="section-kicker">{selectedEntry.module.title}</span><h2>{selectedEntry.lesson.title}</h2><p>{selectedEntry.lesson.duration} · {selectedEntry.lesson.kind === "watch" ? "Video lesson" : "Practice lesson"}</p></div><button className={selectedEntry.lesson.done ? "lesson-complete completed-button" : "lesson-complete"} onClick={() => toggleLesson(selectedEntry.module.id, selectedEntry.lesson.id)}>{selectedEntry.lesson.done ? <><CheckCircle2 size={15} /> Completed</> : <><Check size={15} /> Mark complete</>}</button></div>
+                  <div className="lesson-navigation"><button onClick={() => moveLesson(-1)} disabled={selectedIndex <= 0}>← Previous lesson</button><span>Lesson {selectedIndex + 1} of {lessonEntries.length}</span><button onClick={() => moveLesson(1)} disabled={selectedIndex >= lessonEntries.length - 1}>Next lesson →</button></div>
+                </div>
+                <aside className="lesson-notes-card"><span className="section-kicker">YOUR PERSONAL NOTES</span><h3>Capture what you learn</h3><p>Notes are saved automatically in this browser for this lesson.</p><textarea value={lessonNotes[selectedEntry.lesson.id] ?? ""} onChange={(event) => setLessonNotes((current) => ({ ...current, [selectedEntry.lesson.id]: event.target.value }))} placeholder="Write key ideas, questions, examples, or things to revisit…" /><div className="notes-footer"><span><CheckCircle2 size={13} /> Auto-saved locally</span><span>{(lessonNotes[selectedEntry.lesson.id] ?? "").trim().split(/\\s+/).filter(Boolean).length} words</span></div></aside>
+              </> : <p>No lessons yet. Import a YouTube video or playlist to begin.</p>}
+              <div className="workspace-lesson-list"><div className="section-heading"><div><span className="section-kicker">YOUR CURRICULUM</span><h3>All lessons</h3></div></div>{modules.map((module) => <div className="roadmap-module" key={module.id}><div className="module-main"><span className="module-copy"><strong>{module.title}</strong><small>{module.subtitle}</small></span><span className="module-meta">{module.lessons.filter((lesson) => lesson.done).length}/{module.lessons.length} complete</span></div>{module.lessons.map((lesson) => <button key={lesson.id} className={selectedEntry?.lesson.id === lesson.id ? "lesson-row selected-lesson" : "lesson-row"} onClick={() => setSelectedLessonId(lesson.id)}><span className={lesson.done ? "lesson-status checked" : "lesson-status"}>{lesson.done && <Check size={11} />}</span><span>{lesson.title}</span><small>{lesson.duration}</small><span className={"lesson-type " + lesson.kind}>{lesson.kind}</span></button>)}</div>)}</div>
+            </div> : activeNav === "Assessments" ? <div className="module-lessons"><div className="lesson-row"><span className="lesson-status">1</span><span><strong>Knowledge check</strong><small>Coming soon · Based on completed lessons</small></span><span className="lesson-type">QUIZ</span></div><p style={{ padding: 16, color: "var(--muted, #999)" }}>Assessments will become available as you complete more lessons.</p></div> : modules.map((module) => <div className="roadmap-module" key={module.id}>
               <button className="module-main" onClick={() => setExpanded(expanded === module.id ? "" : module.id)}>
                 <span className="module-marker">{module.status === "completed" ? <Check size={15} /> : module.status === "current" ? <span className="marker-current" /> : <LockKeyhole size={13} />}</span>
                 <span className="module-copy"><strong>{module.title}</strong><small>{module.subtitle}</small></span>
