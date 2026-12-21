@@ -95,6 +95,7 @@ export default function Home() {
       window.localStorage.setItem("learnos-study-guides-v1", JSON.stringify(studyGuides));
       window.localStorage.setItem("learnos-notes-v1", JSON.stringify(lessonNotes));
       if (conceptRoadmap) window.localStorage.setItem("learnos-concept-roadmap-v1", JSON.stringify(conceptRoadmap));
+      else window.localStorage.removeItem("learnos-concept-roadmap-v1");
     } catch {
       setTranscriptNotice("Browser storage is full. Remove a large transcript or clear old study guides.");
     }
