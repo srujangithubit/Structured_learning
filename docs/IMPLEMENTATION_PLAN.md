@@ -25,15 +25,15 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [ ] Metadata caching within applicable policy requirements
 - [ ] Quota/error states and per-user limits
 - [x] Transcript paste and local TXT/SRT/VTT file import for creator-authorized/user-provided text
-- [ ] Explicit unavailable-transcript state; no scraping dependency
+- [x] Explicit transcript upload and paste workflow; no scraping dependency
 
 ## Milestone 3 — local AI curriculum
 - [ ] Provider interface
 - [x] Ollama local inference adapter for transcript-grounded lesson Q&A
 - [ ] Deterministic demo provider (no API key)
 - [ ] Structured output schemas and validation
-- [x] Transcript-grounded key-concept extraction with basic duplicate avoidance and structured output validation.\n- [ ] Concept evidence links and prerequisite graph sequencing.
-- [ ] Prerequisite graph cycle detection
+- [x] Transcript-grounded key-concept extraction with basic duplicate avoidance and structured output validation.\n- [ ] Concept evidence links and prerequisite graph visualization.
+- [x] Prerequisite dependency ordering with cycle/ambiguity warning
 - [ ] Human-editable curriculum (roadmap generation is implemented; editing controls pending)
 - [ ] Local embedding/retrieval as an optional enhancement
 
@@ -69,7 +69,7 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [x] Playlist import now calls a roadmap-generation endpoint after retrieving public playlist metadata.
 - [x] A deterministic metadata-based roadmap groups videos into chapters of up to five lessons and preserves playlist order.
 - [x] Import completion opens the My Roadmap view and replaces the demo curriculum with the imported playlist outline.
-- [ ] Local Ollama-powered concept extraction and prerequisite-aware sequencing remain the next AI milestone. The current generated outline does not claim to understand video content because transcript ingestion is not implemented.
+- [x] Local Ollama-powered concept extraction and prerequisite-aware lesson sequencing are available when authorized transcripts are supplied for at least two lessons. The metadata-only playlist outline remains unchanged until the learner explicitly generates a concept roadmap.
 
 
 ## Learning workspace implementation
