@@ -93,6 +93,7 @@ export default function Home() {
       if (!roadmapResponse.ok) throw new Error(roadmap.error ?? "Playlist imported, but roadmap generation failed.");
 
       setModules(roadmap.modules as LearningModule[]);
+      setSelectedLessonId(roadmap.modules[0]?.lessons[0]?.id ?? "");
       setExpanded(roadmap.modules[0]?.id ?? "");
       setImportedPlaylist({
         title: data.playlist.title,
