@@ -16,7 +16,7 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [x] Playlist import and preference onboarding (basic URL import; preference onboarding pending)
 - [x] Dashboard and current checkpoint (interactive demo data)
 - [ ] Interactive roadmap graph (current roadmap is an expandable module list; graph is pending)
-- [ ] Learning workspace with YouTube embed, notes, and tutor panel
+- [x] Learning workspace with YouTube embed, per-lesson notes, completion tracking, and lesson navigation (tutor panel pending)
 - [x] Demo data mode so UI works without API keys
 
 ## Milestone 2 — free playlist ingestion
@@ -70,3 +70,11 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [x] A deterministic metadata-based roadmap groups videos into chapters of up to five lessons and preserves playlist order.
 - [x] Import completion opens the My Roadmap view and replaces the demo curriculum with the imported playlist outline.
 - [ ] Local Ollama-powered concept extraction and prerequisite-aware sequencing remain the next AI milestone. The current generated outline does not claim to understand video content because transcript ingestion is not implemented.
+
+
+## Learning workspace implementation
+- [x] Embed imported YouTube videos in a lesson player using privacy-enhanced YouTube embeds.
+- [x] Add previous/next lesson navigation and a curriculum lesson list.
+- [x] Add per-lesson notes saved in browser localStorage.
+- [x] Add lesson completion toggle and progress integration.
+- [ ] Add transcript-grounded summaries and tutor panel after authorized transcript ingestion is implemented.
