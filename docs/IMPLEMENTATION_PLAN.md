@@ -32,7 +32,7 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [x] Ollama local inference adapter for transcript-grounded lesson Q&A
 - [ ] Deterministic demo provider (no API key)
 - [ ] Structured output schemas and validation
-- [ ] Concept extraction, deduplication, evidence links (requires authorized transcript input; pending)
+- [x] Transcript-grounded key-concept extraction with basic duplicate avoidance and structured output validation.\n- [ ] Concept evidence links and prerequisite graph sequencing.
 - [ ] Prerequisite graph cycle detection
 - [ ] Human-editable curriculum (roadmap generation is implemented; editing controls pending)
 - [ ] Local embedding/retrieval as an optional enhancement
@@ -85,4 +85,4 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [x] Add transcript and question inputs to the Learning Space; transcript text is held in browser memory and is not persisted.
 - [x] Enforce transcript and question size limits and provide explicit Ollama connection errors.
 - [x] Do not use a cloud AI fallback; configure OLLAMA_BASE_URL and OLLAMA_MODEL locally.
-- [ ] Add transcript file upload, transcript persistence, summaries, and concept extraction in a later pass.
+- [ ] Add transcript file upload and optional transcript persistence in a later pass.
