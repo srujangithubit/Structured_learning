@@ -15,7 +15,7 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [ ] Premium responsive landing page (dashboard shell is implemented; dedicated marketing page remains)
 - [x] Playlist import and preference onboarding (basic URL import; preference onboarding pending)
 - [x] Dashboard and current checkpoint (interactive demo data)
-- [ ] Interactive roadmap graph (current roadmap is an expandable module list; graph is pending)
+- [x] Interactive prerequisite graph with clickable lesson nodes and dependency edges
 - [x] Learning workspace with YouTube embed, per-lesson notes, completion tracking, and lesson navigation (tutor panel pending)
 - [x] Demo data mode so UI works without API keys
 
@@ -32,7 +32,7 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [x] Ollama local inference adapter for transcript-grounded lesson Q&A
 - [ ] Deterministic demo provider (no API key)
 - [ ] Structured output schemas and validation
-- [x] Transcript-grounded key-concept extraction with basic duplicate avoidance and structured output validation.\n- [ ] Concept evidence links and prerequisite graph visualization.
+- [x] Transcript-grounded key-concept extraction with basic duplicate avoidance and structured output validation.\n- [x] Visual prerequisite graph with lesson navigation and completion states.
 - [x] Prerequisite dependency ordering with cycle/ambiguity warning
 - [ ] Human-editable curriculum (roadmap generation is implemented; editing controls pending)
 - [ ] Local embedding/retrieval as an optional enhancement
