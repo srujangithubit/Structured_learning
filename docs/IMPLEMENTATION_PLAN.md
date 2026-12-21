@@ -11,17 +11,17 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [ ] Environment validation and safe example configuration
 
 ## Milestone 1 — frontend prototype
-- [ ] Next.js App Router + TypeScript
-- [ ] Premium responsive landing page
+- [x] Next.js App Router + TypeScript
+- [ ] Premium responsive landing page (dashboard shell is implemented; dedicated marketing page remains)
 - [ ] Playlist import and preference onboarding
-- [ ] Dashboard and current checkpoint
-- [ ] Interactive roadmap graph
+- [x] Dashboard and current checkpoint (interactive demo data)
+- [ ] Interactive roadmap graph (current roadmap is an expandable module list; graph is pending)
 - [ ] Learning workspace with YouTube embed, notes, and tutor panel
 - [ ] Demo data mode so UI works without API keys
 
 ## Milestone 2 — free playlist ingestion
-- [ ] YouTube Data API metadata adapter
-- [ ] Playlist ID parsing and pagination
+- [x] YouTube Data API metadata adapter
+- [x] Playlist ID parsing and pagination (capped at 500 videos per import)
 - [ ] Metadata caching within applicable policy requirements
 - [ ] Quota/error states and per-user limits
 - [ ] Transcript upload for creator-authorized/user-provided files
