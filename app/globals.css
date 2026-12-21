@@ -53,3 +53,16 @@
 .tutor-panel button{justify-self:start}
 .tutor-panel button:disabled{opacity:.55;cursor:wait}
 .tutor-answer{white-space:pre-wrap;border:1px solid #39334f;background:#211d31;color:#e2ddf7;border-radius:8px;padding:12px;font-size:10px;line-height:1.7;max-height:320px;overflow:auto}
+
+/* Transcript-grounded local study guide */
+.study-guide-button{margin-top:2px}
+.study-guide{border:1px solid #39334f;background:linear-gradient(145deg,#211e32,#171b27);border-radius:9px;padding:13px;display:grid;gap:8px;color:#dcd9e9}
+.study-guide-heading{display:flex;justify-content:space-between;align-items:center}
+.study-guide-heading button{border:0;background:transparent;color:#aaa0d8;font-size:9px;cursor:pointer}
+.study-guide h4{font:700 11px Manrope,sans-serif;color:#c9bdff;margin:7px 0 0}
+.study-guide p,.study-guide li{font-size:10px;line-height:1.65;color:#b5bbca}
+.study-guide p{margin:0}
+.study-guide ul{margin:0;padding-left:17px;display:grid;gap:6px}
+.study-guide li strong,.study-guide li span{display:block}
+.study-guide li strong{color:#e8e4f5;margin-bottom:2px}
+.study-guide li span{color:#aeb5c5}
