@@ -24,12 +24,12 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [x] Playlist ID parsing and pagination (capped at 500 videos per import)
 - [ ] Metadata caching within applicable policy requirements
 - [ ] Quota/error states and per-user limits
-- [ ] Transcript upload for creator-authorized/user-provided files
+- [x] Transcript paste input for creator-authorized/user-provided text (SRT/VTT/plain text; file upload remains pending)
 - [ ] Explicit unavailable-transcript state; no scraping dependency
 
 ## Milestone 3 — local AI curriculum
 - [ ] Provider interface
-- [ ] Ollama adapter for local inference
+- [x] Ollama local inference adapter for transcript-grounded lesson Q&A
 - [ ] Deterministic demo provider (no API key)
 - [ ] Structured output schemas and validation
 - [ ] Concept extraction, deduplication, evidence links (requires authorized transcript input; pending)
@@ -77,4 +77,12 @@ Every milestone must remain usable without a paid plan. Default to local develop
 - [x] Add previous/next lesson navigation and a curriculum lesson list.
 - [x] Add per-lesson notes saved in browser localStorage.
 - [x] Add lesson completion toggle and progress integration.
-- [ ] Add transcript-grounded summaries and tutor panel after authorized transcript ingestion is implemented.
+- [x] Add transcript-grounded local tutor panel using user-provided transcript text and Ollama.\n- [ ] Add transcript-grounded summaries and revision-note generation.
+
+
+## Local tutor milestone
+- [x] Add a transcript-grounded lesson Q&A endpoint using the local Ollama API.
+- [x] Add transcript and question inputs to the Learning Space; transcript text is held in browser memory and is not persisted.
+- [x] Enforce transcript and question size limits and provide explicit Ollama connection errors.
+- [x] Do not use a cloud AI fallback; configure OLLAMA_BASE_URL and OLLAMA_MODEL locally.
+- [ ] Add transcript file upload, transcript persistence, summaries, and concept extraction in a later pass.
