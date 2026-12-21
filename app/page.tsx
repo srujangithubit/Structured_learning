@@ -66,13 +66,25 @@ export default function Home() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Playlist import failed.");
+
+      const roadmapResponse = await fetch("/api/roadmap/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playlistTitle: data.playlist.title, videos: data.videos }),
+      });
+      const roadmap = await roadmapResponse.json();
+      if (!roadmapResponse.ok) throw new Error(roadmap.error ?? "Playlist imported, but roadmap generation failed.");
+
+      setModules(roadmap.modules as LearningModule[]);
+      setExpanded(roadmap.modules[0]?.id ?? "");
       setImportedPlaylist({
         title: data.playlist.title,
         channelTitle: data.playlist.channelTitle,
         videos: data.videos.length,
         duration: data.totalDurationSeconds,
       });
-      setNotice(`Imported “${data.playlist.title}” · ${data.videos.length} videos. Playlist metadata is ready; authorized transcript content enables deeper analysis.`);
+      setNotice(`Your “${data.playlist.title}” learning path is ready with ${data.videos.length} lessons. It is currently organized by playlist order and video titles.`);
+      setActiveNav("My roadmap");
       setShowImport(false);
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Unable to import playlist.");
