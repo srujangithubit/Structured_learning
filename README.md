@@ -43,9 +43,29 @@ See [docs/FREE_TIER_DEPLOYMENT.md](docs/FREE_TIER_DEPLOYMENT.md), [docs/ARCHITEC
 5. Treat free-tier limits as variable, not a permanent guarantee.
 6. Embed YouTube videos; do not download or redistribute video/audio.
 
-## Getting started
+## Run locally
 
-The repository foundation is being established. Local setup instructions will be added with the application scaffold. Copy `.env.example` to a local environment file and never commit secrets.
+Requirements: Node.js 20.9+ and npm.
+
+```bash
+git clone https://github.com/srujangithubit/Structured_learning.git
+cd Structured_learning
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open http://localhost:3000. The dashboard runs in demo mode without API keys. To import public playlist metadata, add a YouTube Data API key to `.env.local` as `YOUTUBE_API_KEY=...` and restart the dev server.
+
+Available checks:
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```
+
+The current implementation stores demo lesson progress in browser localStorage. Playlist import retrieves playlist/video metadata only. YouTube Data API does not provide unrestricted transcript access; add only creator-authorized or user-provided transcript material for transcript-grounded analysis.
 
 ## License
 
