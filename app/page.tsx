@@ -53,6 +53,7 @@ export default function Home() {
   const [transcriptNotice, setTranscriptNotice] = useState("");
   const [conceptRoadmap, setConceptRoadmap] = useState<{ orderedLessons: { lessonId: string; title: string; concepts: string[]; prerequisites: string[] }[]; warnings: string[] } | null>(null);
   const [isConceptRoadmapLoading, setIsConceptRoadmapLoading] = useState(false);
+  const [showConceptGraph, setShowConceptGraph] = useState(true);
 
   const allLessons = modules.flatMap((module) => module.lessons);
   const completed = allLessons.filter((lesson) => lesson.done).length;
@@ -452,6 +453,31 @@ export default function Home() {
                   </div></aside>
               </> : <p>No lessons yet. Import a YouTube video or playlist to begin.</p>}
               <div className="workspace-lesson-list"><div className="section-heading"><div><span className="section-kicker">YOUR CURRICULUM</span><h3>All lessons</h3></div></div><button className="lesson-complete concept-roadmap-button" onClick={generateConceptRoadmap} disabled={isConceptRoadmapLoading}>{isConceptRoadmapLoading ? "Analyzing lesson concepts…" : "Build concept roadmap"} <Sparkles size={14} /></button>
+                {conceptRoadmap && <section className="concept-graph-card">
+                  <div className="concept-graph-header"><div><span className="section-kicker">VISUAL LEARNING MAP</span><h3>How your lessons connect</h3><p>Follow prerequisite links from left to right. Select a lesson to open it.</p></div><button className="graph-toggle" onClick={() => setShowConceptGraph((value) => !value)}>{showConceptGraph ? "Hide graph" : "Show graph"}</button></div>
+                  {showConceptGraph && <div className="concept-graph-scroll">
+                    <div className="concept-graph-canvas" style={{ width: Math.max(520, conceptRoadmap.orderedLessons.length * 250), height: 310 }}>
+                      <svg className="concept-graph-edges" width={Math.max(520, conceptRoadmap.orderedLessons.length * 250)} height="310" aria-hidden="true">
+                        {conceptRoadmap.orderedLessons.map((item, index) => item.prerequisites.map((prerequisite) => {
+                          const sourceIndex = conceptRoadmap.orderedLessons.findIndex((candidate) => candidate.title.toLowerCase() === prerequisite.toLowerCase());
+                          if (sourceIndex < 0 || sourceIndex === index) return null;
+                          const sourceX = 24 + sourceIndex * 250 + 204;
+                          const sourceY = 30 + (sourceIndex % 2) * 150 + 76;
+                          const targetX = 24 + index * 250;
+                          const targetY = 30 + (index % 2) * 150 + 76;
+                          return <path key={item.lessonId + prerequisite} d={`M ${sourceX} ${sourceY} C ${sourceX + 28} ${sourceY}, ${targetX - 28} ${targetY}, ${targetX} ${targetY}`} />;
+                        }))}
+                      </svg>
+                      {conceptRoadmap.orderedLessons.map((item, index) => {
+                        const lesson = lessonEntries.find((entry) => entry.lesson.id === item.lessonId)?.lesson;
+                        return <button key={item.lessonId} className={lesson?.done ? "concept-graph-node graph-node-done" : "concept-graph-node"} style={{ left: 24 + index * 250, top: 30 + (index % 2) * 150 }} onClick={() => openLesson(item.lessonId)} aria-label={`Open lesson: ${item.title}`}>
+                          <span className="graph-node-number">{index + 1}</span><strong>{item.title}</strong><small>{item.concepts.slice(0, 3).join(" · ") || "Concepts not identified"}</small><span className="graph-node-status">{lesson?.done ? "Completed" : "Open lesson →"}</span>
+                        </button>;
+                      })}
+                    </div>
+                  </div>}
+                  <div className="graph-legend"><span><i className="graph-legend-dot" /> Lesson</span><span><i className="graph-legend-dot done" /> Completed lesson</span><span>Lines indicate prerequisites</span></div>
+                </section>}
                 {conceptRoadmap && <div className="concept-roadmap-panel"><div className="study-guide-heading"><span className="section-kicker">PREREQUISITE-AWARE LEARNING ORDER</span><button onClick={() => setConceptRoadmap(null)}>Clear</button></div>{conceptRoadmap.warnings.map((warning, index) => <p className="concept-roadmap-warning" key={index}>{warning}</p>)}{conceptRoadmap.orderedLessons.map((item, index) => <div className="concept-roadmap-item" key={item.lessonId}><strong>{index + 1}. {item.title}</strong><span>Concepts: {item.concepts.join(", ") || "Not identified"}</span><span>Prerequisites: {item.prerequisites.join(", ") || "None identified"}</span></div>)}</div>}{modules.map((module) => <div className="roadmap-module" key={module.id}><div className="module-main"><span className="module-copy"><strong>{module.title}</strong><small>{module.subtitle}</small></span><span className="module-meta">{module.lessons.filter((lesson) => lesson.done).length}/{module.lessons.length} complete</span></div>{module.lessons.map((lesson) => <button key={lesson.id} className={selectedEntry?.lesson.id === lesson.id ? "lesson-row selected-lesson" : "lesson-row"} onClick={() => setSelectedLessonId(lesson.id)}><span className={lesson.done ? "lesson-status checked" : "lesson-status"}>{lesson.done && <Check size={11} />}</span><span>{lesson.title}</span><small>{lesson.duration}</small><span className={"lesson-type " + lesson.kind}>{lesson.kind}</span></button>)}</div>)}</div>
             </div> : activeNav === "Assessments" ? <div className="module-lessons"><div className="lesson-row"><span className="lesson-status">1</span><span><strong>Knowledge check</strong><small>Coming soon · Based on completed lessons</small></span><span className="lesson-type">QUIZ</span></div><p style={{ padding: 16, color: "var(--muted, #999)" }}>Assessments will become available as you complete more lessons.</p></div> : modules.map((module) => <div className="roadmap-module" key={module.id}>
               <button className="module-main" onClick={() => setExpanded(expanded === module.id ? "" : module.id)}>
