@@ -33,20 +33,52 @@ export default function Home() {
   const currentModule = modules.find((module) => module.status === "current") ?? modules[0];
   const todayTasks = currentModule.lessons.filter((lesson) => !lesson.done).slice(0, 2);
 
-  useEffect(() => {\n    const saved = window.localStorage.getItem("learnos-progress-v1");\n    if (saved) {\n      try { setModules(JSON.parse(saved) as LearningModule[]); } catch { window.localStorage.removeItem("learnos-progress-v1"); }\n    }\n  }, []);\n\n  useEffect(() => {\n    window.localStorage.setItem("learnos-progress-v1", JSON.stringify(modules));\n  }, [modules]);\n\n  const toggleLesson = (moduleId: string, lessonId: string) => {
+  useEffect(() => {
+    const saved = window.localStorage.getItem("learnos-progress-v1");
+    if (saved) {
+      try { setModules(JSON.parse(saved) as LearningModule[]); } catch { window.localStorage.removeItem("learnos-progress-v1"); }
+    }
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem("learnos-progress-v1", JSON.stringify(modules));
+  }, [modules]);
+
+  const toggleLesson = (moduleId: string, lessonId: string) => {
     setModules((current) => current.map((module) => ({
       ...module,
       lessons: module.lessons.map((lesson) => lesson.id === lessonId ? { ...lesson, done: !lesson.done } : lesson),
     })));
   };
 
-  const handleImport = () => {
+  const handleImport = async () => {
     if (!playlistUrl.trim()) {
       setNotice("Paste a YouTube playlist link to continue.");
       return;
     }
-    setNotice("Playlist import is the next integration milestone. Your roadmap preview is ready to explore.");
-    setShowImport(false);
+    setIsImporting(true);
+    setNotice("");
+    try {
+      const response = await fetch("/api/playlist/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ playlistUrl }),
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Playlist import failed.");
+      setImportedPlaylist({
+        title: data.playlist.title,
+        channelTitle: data.playlist.channelTitle,
+        videos: data.videos.length,
+        duration: data.totalDurationSeconds,
+      });
+      setNotice(`Imported “${data.playlist.title}” · ${data.videos.length} videos. Playlist metadata is ready; authorized transcript content enables deeper analysis.`);
+      setShowImport(false);
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to import playlist.");
+    } finally {
+      setIsImporting(false);
+    }
   };
 
   const greeting = useMemo(() => {
@@ -122,7 +154,9 @@ export default function Home() {
 
           {notice && <div className="notice"><Sparkles size={16} />{notice}<button onClick={() => setNotice("")}>Dismiss</button></div>}
 
-          {importedPlaylist && <section className="imported-banner"><div className="imported-icon"><Youtube size={18} /></div><div><span className="section-kicker">LATEST PLAYLIST IMPORT</span><strong>{importedPlaylist.title}</strong><small>{importedPlaylist.channelTitle} · {importedPlaylist.videos} videos · {Math.round(importedPlaylist.duration / 60)} min of indexed video metadata</small></div><span className="imported-ready"><CheckCircle2 size={14} /> Imported</span></section>}\n\n          <section className="hero-grid">
+          {importedPlaylist && <section className="imported-banner"><div className="imported-icon"><Youtube size={18} /></div><div><span className="section-kicker">LATEST PLAYLIST IMPORT</span><strong>{importedPlaylist.title}</strong><small>{importedPlaylist.channelTitle} · {importedPlaylist.videos} videos · {Math.round(importedPlaylist.duration / 60)} min of indexed video metadata</small></div><span className="imported-ready"><CheckCircle2 size={14} /> Imported</span></section>}
+
+          <section className="hero-grid">
             <div className="focus-card">
               <div className="focus-topline"><span className="focus-tag"><span /> CURRENT FOCUS</span><button aria-label="More focus options"><MoreHorizontal size={19} /></button></div>
               <div className="focus-body">
