@@ -13,16 +13,16 @@ import { initialModules, weeklyActivity, type LearningModule } from "@/lib/cours
 const MAX_TRANSCRIPT_CHARS = 60_000;
 
 function normalizeTranscript(raw: string, extension: string): string {
-  let text = raw.replace(/^\\uFEFF/, "").replace(/\\r\\n?/g, "\\n");
+  let text = raw.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
   if (extension === "srt" || extension === "vtt") {
     text = text
-      .replace(/^WEBVTT[^\\n]*\\n?/i, "")
-      .replace(/^NOTE(?:[ \\t].*)?$/gim, "")
-      .replace(/^\\s*\\d+\\s*$/gm, "")
-      .replace(/^\\s*(?:\\d{1,2}:)?\\d{2}:\\d{2}[.,]\\d{3}\\s+-->\\s+(?:\\d{1,2}:)?\\d{2}:\\d{2}[.,]\\d{3}.*$/gm, "")
+      .replace(/^WEBVTT[^\n]*\n?/i, "")
+      .replace(/^NOTE(?:[ \t].*)?$/gim, "")
+      .replace(/^\s*\d+\s*$/gm, "")
+      .replace(/^\s*(?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{3}\s+-->\s+(?:\d{1,2}:)?\d{2}:\d{2}[.,]\d{3}.*$/gm, "")
       .replace(/<[^>]+>/g, "");
   }
-  return text.replace(/\\n{3,}/g, "\\n\\n").trim();
+  return text.replace(/\n{3,}/g, "\n\n").trim();
 }
 
 const navItems = [
